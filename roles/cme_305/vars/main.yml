@@ -1,0 +1,11 @@
+---
+cme_id: "CME-305"
+cme_control_name: "macOS System Integrity Protection (SIP)"
+cme_tactic: "Harden"
+cme_category: "Mandatory Access Control"
+cme_category_id: "mandatory-access-control"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Requires SIP bypass exploit; root privilege insufficient to modify system files"}, {"metric": "I", "from": "H", "to": "N", "rationale": "System file modification prevented even with root access; tampering blocked at kernel level"}, {"metric": "PR", "from": "H", "to": "H", "rationale": "Root privilege retained but system modification rights restricted"}]
+cme_cwe_relationships: ["CWE-732", "CWE-669", "CWE-250"]
+cme_platforms: ["macOS 10.11+", "macOS 11+", "macOS 12+", "macOS 13+", "macOS 14+", "macOS 15+"]

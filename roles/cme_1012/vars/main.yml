@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1012"
+cme_control_name: "Pre-commit Secrets Detection (gitleaks/trufflehog)"
+cme_tactic: "Detect"
+cme_category: "Integrity Detection"
+cme_category_id: "integrity-detection"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Hard-coded credentials are detected and blocked before they reach the repository; the attacker must find credentials through an alternative channel (vault compromise, memory dump, network intercept) rather than simply reading source code or commit history"}]
+cme_cwe_relationships: ["CWE-798", "CWE-312", "CWE-316"]
+cme_platforms: ["Any"]

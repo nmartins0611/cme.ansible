@@ -4,8 +4,8 @@ cme_control_name: "Rate Limiting / Connection Throttling"
 cme_tactic: "Harden"
 cme_category: "Application Controls"
 cme_category_id: "application-controls"
-cme_control_layer: "Network"
+cme_control_layer: "Application"
 cme_confidence: "Medium"
-cme_cvss_vector_impacts: [{"metric": "A", "from": "H", "to": "L", "rationale": "Single client cannot exhaust application resources"}, {"metric": "AC", "from": "L", "to": "H", "rationale": "Brute force attacks throttled to impractical speeds"}]
-cme_cwe_relationships: ["CWE-307", "CWE-400"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_cvss_vector_impacts: [{"metric": "A", "from": "H", "to": "L", "rationale": "Per-IP request throttling caps the rate at which any single source can consume application resources (connections, threads, CPU), preventing single-source request flooding from exhausting capacity for other clients", "probability": 0.5, "evidence_basis": "Effective against single-source flooding and automated scanning; ineffective against distributed DoS (botnet traffic from thousands of IPs stays under per-IP limits), application-complexity DoS (single expensive request), and connection-level exhaustion (Slowloris)", "conditions": ["Attack originates from a single source IP or small number of IPs", "Attack relies on request volume, not request complexity", "Rate limiting is configured in blocking mode with appropriate thresholds"]}, {"metric": "AC", "from": "L", "to": "H", "rationale": "Per-IP throttling limits authentication attempts to a rate that makes dictionary and brute force attacks from a single source impractical (e.g., 5 attempts/minute vs thousands/second)", "probability": 0.6, "evidence_basis": "Effective against single-source brute force and automated credential testing tools; ineffective against distributed credential stuffing using residential proxy rotation or botnet IPs, where each source stays under the per-IP limit", "conditions": ["Brute force originates from a single source IP or small number of IPs", "Attacker is not using credential stuffing with known-valid pairs (few attempts needed)", "Rate limiting applies to authentication endpoints specifically"]}]
+cme_cwe_relationships: ["CWE-307", "CWE-400", "CWE-799"]
+cme_platforms: ["Any"]

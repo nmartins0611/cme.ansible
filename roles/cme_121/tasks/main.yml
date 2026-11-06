@@ -1,0 +1,19 @@
+---
+# CME-121: SLAB Freelist Hardening (Freelist Randomization and Integrity)
+# Remediation strategy: generic (review and customize for your environment)
+# Verification method: Verify kernel is built with slab freelist randomization and hardening
+
+- name: "CME-121 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_121_skip | default(false)
+
+- name: "CME-121 | Remediation requires environment-specific configuration"
+  ansible.builtin.debug:
+    msg: >-
+      CME-121 (SLAB Freelist Hardening (Freelist Randomization and Integrity)) remediation depends on your
+      environment configuration. Override this role's tasks/main.yml
+      with site-specific remediation steps.
+  when: not (cme_121_custom_remediation | default(false))
+
+- name: "CME-121 | Verify current state"
+  ansible.builtin.include_tasks: verify.yml

@@ -1,0 +1,19 @@
+---
+# CME-120: Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)
+# Remediation strategy: generic (review and customize for your environment)
+# Verification method: Verify kernel is built with memory initialization options or booted with init_on_alloc/init_on_free parameters
+
+- name: "CME-120 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_120_skip | default(false)
+
+- name: "CME-120 | Remediation requires environment-specific configuration"
+  ansible.builtin.debug:
+    msg: >-
+      CME-120 (Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)) remediation depends on your
+      environment configuration. Override this role's tasks/main.yml
+      with site-specific remediation steps.
+  when: not (cme_120_custom_remediation | default(false))
+
+- name: "CME-120 | Verify current state"
+  ansible.builtin.include_tasks: verify.yml

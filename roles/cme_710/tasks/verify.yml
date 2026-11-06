@@ -2,8 +2,11 @@
 # CME-710: DynamicUser (systemd)
 # Verification: Check DynamicUser setting
 
+- name: "CME-710 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_710_skip | default(false)
 
-- name: "CME-710 | Run verification command"
+- name: "CME-710 | Run verification command (linux)"
   ansible.builtin.shell:
     cmd: "systemctl show <service> -p DynamicUser"
   register: cme_710_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family != 'Windows'
 
-- name: "CME-710 | Assert control is active"
+- name: "CME-710 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
       - "cme_710_verify_0.stdout is search('DynamicUser=yes')"
@@ -21,6 +24,42 @@
   register: cme_710_assert_0
   when: ansible_os_family != 'Windows' and cme_710_verify_0 is not skipped
 
+- name: "CME-710 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -r 'DynamicUser=yes' /etc/systemd/system/<service>.service /etc/systemd/system/<service>.service.d/ /usr/lib/systemd/system/<service>.service 2>/dev/null | wc -l"
+  register: cme_710_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-710 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_710_verify_1.stdout is search('>=1')"
+    fail_msg: "CME-710 FAILED — expected '>=1'"
+    success_msg: "CME-710 PASSED — DynamicUser (systemd)"
+  ignore_errors: true
+  register: cme_710_assert_1
+  when: ansible_os_family != 'Windows' and cme_710_verify_1 is not skipped
+
+- name: "CME-710 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "systemctl show <service> -p ProtectSystem,PrivateTmp,RemoveIPC"
+  register: cme_710_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-710 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_710_verify_2.stdout is search('ProtectSystem=strict; PrivateTmp=yes; RemoveIPC=yes [(]DynamicUser implies these[)]')"
+    fail_msg: "CME-710 FAILED — expected 'ProtectSystem=strict; PrivateTmp=yes; RemoveIPC=yes (DynamicUser implies these)'"
+    success_msg: "CME-710 PASSED — DynamicUser (systemd)"
+  ignore_errors: true
+  register: cme_710_assert_2
+  when: ansible_os_family != 'Windows' and cme_710_verify_2 is not skipped
+
 - name: "CME-710 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-710', 'control_name': 'DynamicUser (systemd)', 'tactic': 'Isolate', 'category': 'Privilege Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((cme_710_assert_0 is defined and cme_710_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_710_assert_0 is defined) | ternary(cme_710_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-710', 'control_name': 'DynamicUser (systemd)', 'tactic': 'Isolate', 'category': 'Privilege Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_710_assert_0 is not defined or cme_710_assert_0 is not failed) and (cme_710_assert_1 is not defined or cme_710_assert_1 is not failed) and (cme_710_assert_2 is not defined or cme_710_assert_2 is not failed)) and (cme_710_assert_0 is defined or cme_710_assert_1 is defined or cme_710_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_710_assert_0 is defined and cme_710_assert_0 is failed) | ternary(cme_710_assert_0.msg | default(''), '')), ((cme_710_assert_1 is defined and cme_710_assert_1 is failed) | ternary(cme_710_assert_1.msg | default(''), '')), ((cme_710_assert_2 is defined and cme_710_assert_2 is failed) | ternary(cme_710_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

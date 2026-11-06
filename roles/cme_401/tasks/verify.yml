@@ -1,9 +1,12 @@
 ---
 # CME-401: System-wide Crypto Policy (FUTURE)
-# Verification: Check system crypto policy level
+# Verification: Verify system-wide crypto policy is set to FUTURE and weak algorithms are excluded from the effective cipher set
 
+- name: "CME-401 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_401_skip | default(false)
 
-- name: "CME-401 | Run verification command"
+- name: "CME-401 | Run verification command (rhel)"
   ansible.builtin.shell:
     cmd: "update-crypto-policies --show"
   register: cme_401_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family == 'RedHat'
 
-- name: "CME-401 | Assert control is active"
+- name: "CME-401 | Assert control is active (rhel)"
   ansible.builtin.assert:
     that:
       - "cme_401_verify_0.stdout is search('FUTURE')"
@@ -21,6 +24,24 @@
   register: cme_401_assert_0
   when: ansible_os_family == 'RedHat' and cme_401_verify_0 is not skipped
 
+- name: "CME-401 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "openssl ciphers -v 'DEFAULT' 2>/dev/null | grep -ciE 'RC4|DES|CBC|NULL'"
+  register: cme_401_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-401 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_401_verify_1.stdout | trim == '0'"
+    fail_msg: "CME-401 FAILED — expected '0'"
+    success_msg: "CME-401 PASSED — System-wide Crypto Policy (FUTURE)"
+  ignore_errors: true
+  register: cme_401_assert_1
+  when: ansible_os_family != 'Windows' and cme_401_verify_1 is not skipped
+
 - name: "CME-401 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-401', 'control_name': 'System-wide Crypto Policy (FUTURE)', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Application', 'confidence': 'High', 'status': ((cme_401_assert_0 is defined and cme_401_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_401_assert_0 is defined) | ternary(cme_401_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-401', 'control_name': 'System-wide Crypto Policy (FUTURE)', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_401_assert_0 is not defined or cme_401_assert_0 is not failed) and (cme_401_assert_1 is not defined or cme_401_assert_1 is not failed)) and (cme_401_assert_0 is defined or cme_401_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_401_assert_0 is defined and cme_401_assert_0 is failed) | ternary(cme_401_assert_0.msg | default(''), '')), ((cme_401_assert_1 is defined and cme_401_assert_1 is failed) | ternary(cme_401_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

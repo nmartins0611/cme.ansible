@@ -1,0 +1,63 @@
+---
+# CME-1320: Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)
+# Verification: Verify that C/C++ build configurations enable format-string-security compiler warnings as errors, and that CI pipelines gate on these warnings. For managed languages, review logging configuration to confirm parameterized formatting is enforced.
+
+- name: "CME-1320 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1320_skip | default(false)
+
+- name: "CME-1320 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rE '(-Wformat-security|-Werror=format-security|/analyze)' Makefile CMakeLists.txt meson.build *.spec 2>/dev/null | head -10"
+  register: cme_1320_verify_0
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1320 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1320_verify_0.stdout is search('Build files contain -Wformat-security and -Werror=format-security [(]or MSVC /analyze equivalent[)]')"
+    fail_msg: "CME-1320 FAILED — expected 'Build files contain -Wformat-security and -Werror=format-security (or MSVC /analyze equivalent)'"
+    success_msg: "CME-1320 PASSED — Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)"
+  ignore_errors: true
+  register: cme_1320_assert_0
+  when: cme_1320_verify_0 is not skipped
+
+- name: "CME-1320 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "gcc -Wformat-security -Werror=format-security -fsyntax-only -xc - <<< 'int main(){char *s=\"%x\"; printf(s);}' 2>&1"
+  register: cme_1320_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-1320 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1320_verify_1.stdout is search('error: format not a string literal and no format arguments [-Werror=format-security]')"
+    fail_msg: "CME-1320 FAILED — expected 'error: format not a string literal and no format arguments [-Werror=format-security]'"
+    success_msg: "CME-1320 PASSED — Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)"
+  ignore_errors: true
+  register: cme_1320_assert_1
+  when: ansible_os_family != 'Windows' and cme_1320_verify_1 is not skipped
+
+- name: "CME-1320 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'printf\\|fprintf\\|sprintf\\|snprintf' --include='*.c' --include='*.cpp' <source>/ | grep -v '\"[^\"]*\"' | head -10"
+  register: cme_1320_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1320 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1320_verify_2.stdout is search('No hits — all printf-family calls use literal format strings')"
+    fail_msg: "CME-1320 FAILED — expected 'No hits — all printf-family calls use literal format strings'"
+    success_msg: "CME-1320 PASSED — Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)"
+  ignore_errors: true
+  register: cme_1320_assert_2
+  when: cme_1320_verify_2 is not skipped
+
+- name: "CME-1320 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1320', 'control_name': 'Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1320_assert_0 is not defined or cme_1320_assert_0 is not failed) and (cme_1320_assert_1 is not defined or cme_1320_assert_1 is not failed) and (cme_1320_assert_2 is not defined or cme_1320_assert_2 is not failed)) and (cme_1320_assert_0 is defined or cme_1320_assert_1 is defined or cme_1320_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1320_assert_0 is defined and cme_1320_assert_0 is failed) | ternary(cme_1320_assert_0.msg | default(''), '')), ((cme_1320_assert_1 is defined and cme_1320_assert_1 is failed) | ternary(cme_1320_assert_1.msg | default(''), '')), ((cme_1320_assert_2 is defined and cme_1320_assert_2 is failed) | ternary(cme_1320_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

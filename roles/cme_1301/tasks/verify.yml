@@ -2,10 +2,13 @@
 # CME-1301: Path Traversal Prevention (Canonicalization)
 # Verification: Test application with path traversal payloads and verify rejection; inspect source for canonicalization before file access
 
+- name: "CME-1301 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1301_skip | default(false)
 
 - name: "CME-1301 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'os.path.realpath\\|pathlib.*resolve\\|os.path.abspath' <app_source>/"
+    cmd: "grep -rn 'os.path.realpath\\|pathlib.*resolve\\|os.path.abspath\\|getCanonicalPath\\|toRealPath\\|path\\.resolve\\|realpathSync\\|filepath\\.EvalSymlinks\\|filepath\\.Abs\\|Path\\.GetFullPath' <app_source>/"
   register: cme_1301_verify_0
   changed_when: false
   failed_when: false
@@ -13,8 +16,8 @@
 - name: "CME-1301 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1301_verify_0.stdout is search('Path canonicalization calls present before file operations')"
-    fail_msg: "CME-1301 FAILED — expected 'Path canonicalization calls present before file operations'"
+      - "cme_1301_verify_0.stdout is search('realpath|resolve|getCanonicalPath|GetFullPath|EvalSymlinks')"
+    fail_msg: "CME-1301 FAILED — expected 'realpath|resolve|getCanonicalPath|GetFullPath|EvalSymlinks'"
     success_msg: "CME-1301 PASSED — Path Traversal Prevention (Canonicalization)"
   ignore_errors: true
   register: cme_1301_assert_0
@@ -22,7 +25,7 @@
 
 - name: "CME-1301 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'startswith\\|is_relative_to' <app_source>/"
+    cmd: "grep -rn 'is_relative_to\\|os.path.commonpath\\|startsWith.*getCanonical\\|path\\.relative\\|filepath\\.Rel\\|Path\\.GetRelativePath' <app_source>/"
   register: cme_1301_verify_1
   changed_when: false
   failed_when: false
@@ -30,13 +33,30 @@
 - name: "CME-1301 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1301_verify_1.stdout is search('Base directory prefix check present after canonicalization')"
-    fail_msg: "CME-1301 FAILED — expected 'Base directory prefix check present after canonicalization'"
+      - "cme_1301_verify_1.stdout is search('is_relative_to|commonpath|startsWith|relative|Rel')"
+    fail_msg: "CME-1301 FAILED — expected 'is_relative_to|commonpath|startsWith|relative|Rel'"
     success_msg: "CME-1301 PASSED — Path Traversal Prevention (Canonicalization)"
   ignore_errors: true
   register: cme_1301_assert_1
   when: cme_1301_verify_1 is not skipped
 
+- name: "CME-1301 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/<endpoint>?path=../../etc/passwd'"
+  register: cme_1301_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1301 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1301_verify_2.stdout is search('400 or 403')"
+    fail_msg: "CME-1301 FAILED — expected '400 or 403'"
+    success_msg: "CME-1301 PASSED — Path Traversal Prevention (Canonicalization)"
+  ignore_errors: true
+  register: cme_1301_assert_2
+  when: cme_1301_verify_2 is not skipped
+
 - name: "CME-1301 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1301', 'control_name': 'Path Traversal Prevention (Canonicalization)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1301_assert_0 is not defined or cme_1301_assert_0 is not failed) and (cme_1301_assert_1 is not defined or cme_1301_assert_1 is not failed)) and (cme_1301_assert_0 is defined or cme_1301_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1301_assert_0 is defined and cme_1301_assert_0 is failed) | ternary(cme_1301_assert_0.msg | default(''), '')), ((cme_1301_assert_1 is defined and cme_1301_assert_1 is failed) | ternary(cme_1301_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1301', 'control_name': 'Path Traversal Prevention (Canonicalization)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1301_assert_0 is not defined or cme_1301_assert_0 is not failed) and (cme_1301_assert_1 is not defined or cme_1301_assert_1 is not failed) and (cme_1301_assert_2 is not defined or cme_1301_assert_2 is not failed)) and (cme_1301_assert_0 is defined or cme_1301_assert_1 is defined or cme_1301_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1301_assert_0 is defined and cme_1301_assert_0 is failed) | ternary(cme_1301_assert_0.msg | default(''), '')), ((cme_1301_assert_1 is defined and cme_1301_assert_1 is failed) | ternary(cme_1301_assert_1.msg | default(''), '')), ((cme_1301_assert_2 is defined and cme_1301_assert_2 is failed) | ternary(cme_1301_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

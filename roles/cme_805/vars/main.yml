@@ -5,7 +5,7 @@ cme_tactic: "Harden"
 cme_category: "Credential Hardening"
 cme_category_id: "credential-hardening"
 cme_control_layer: "Identity"
-cme_confidence: "Medium"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Compromised credentials expire before attacker can use them"}]
-cme_cwe_relationships: ["CWE-798", "CWE-521"]
-cme_platforms: ["Any", "Windows 10", "Windows 11", "Windows Server 2022"]
+cme_confidence: "Low"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Effectiveness is proportional to rotation frequency. For automated short-lived secrets (Vault dynamic secrets with 1-hour TTL, STS temporary credentials), the credential may expire before an attacker can extract and replay it \u2014 requiring the attacker to maintain persistent access to the credential source rather than using a one-time theft. For 90-day password aging, the protection window is too large to prevent most credential abuse (attackers act within hours), providing only residual protection against very slow-developing compromises such as leaked credential databases discovered months after breach"}]
+cme_cwe_relationships: ["CWE-262", "CWE-263", "CWE-798"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora", "Ubuntu 24.04", "Windows 10", "Windows 11", "Windows Server 2022"]

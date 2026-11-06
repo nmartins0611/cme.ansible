@@ -1,0 +1,11 @@
+---
+cme_id: "CME-920"
+cme_control_name: "Database Least-Privilege Access Control"
+cme_tactic: "Harden"
+cme_category: "Application Controls"
+cme_category_id: "application-controls"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "C", "from": "H", "to": "L", "rationale": "SQL injection cannot exfiltrate data from other databases or tables outside the app account's GRANT scope; UNION-based extraction is limited to the account's SELECT privileges"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Cannot modify schema, drop tables, or alter other services' data; DML limited to explicitly GRANTed tables"}]
+cme_cwe_relationships: ["CWE-89", "CWE-250", "CWE-862", "CWE-269"]
+cme_platforms: ["Any", "RHEL 9", "Windows Server 2022"]

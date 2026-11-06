@@ -5,9 +5,5 @@ galaxy_info:
   description: "CME-1314: Input Canonicalization Before Security Decision"
   license: Apache-2.0
   min_ansible_version: "2.15"
-  platforms:
-    - name: Windows
-      versions:
-        - "all"
 
 dependencies: []

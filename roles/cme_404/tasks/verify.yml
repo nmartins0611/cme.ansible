@@ -1,14 +1,79 @@
 ---
 # CME-404: Certificate Pinning
-# Verification method: Application-specific: check for pin configuration in app config or HTTP headers
-# No machine-executable verification commands defined.
+# Verification: Verify certificate pinning is configured via DANE/TLSA records, application configuration, or connection-level SPKI hash validation
 
+- name: "CME-404 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_404_skip | default(false)
 
-- name: "CME-404 | No automated verification available"
-  ansible.builtin.debug:
-    msg: "Manual verification required: Application-specific: check for pin configuration in app config or HTTP headers"
+- name: "CME-404 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "dig +short TLSA _443._tcp.<domain> 2>/dev/null | grep -c '^[0-3] [0-1] [0-2]'"
+  register: cme_404_verify_0
   changed_when: false
+  failed_when: false
+
+- name: "CME-404 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_404_verify_0.stdout is search('>=1')"
+    fail_msg: "CME-404 FAILED — expected '>=1'"
+    success_msg: "CME-404 PASSED — Certificate Pinning"
+  ignore_errors: true
+  register: cme_404_assert_0
+  when: cme_404_verify_0 is not skipped
+
+- name: "CME-404 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "openssl s_client -connect <host>:<port> </dev/null 2>/dev/null | openssl x509 -pubkey -noout 2>/dev/null | openssl ec -pubin -outform DER 2>/dev/null | openssl dgst -sha256 -binary | openssl enc -base64"
+  register: cme_404_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-404 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_404_verify_1.stdout is search('base64-encoded SPKI hash to compare against pin set')"
+    fail_msg: "CME-404 FAILED — expected 'base64-encoded SPKI hash to compare against pin set'"
+    success_msg: "CME-404 PASSED — Certificate Pinning"
+  ignore_errors: true
+  register: cme_404_assert_1
+  when: cme_404_verify_1 is not skipped
+
+- name: "CME-404 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'pin-sha256\\|pins\\|certificate-pinning\\|trust-anchors\\|TrustKit\\|PublicKeyHash' <app_source>/ 2>/dev/null | grep -c '.'"
+  register: cme_404_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-404 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_404_verify_2.stdout is search('>=1')"
+    fail_msg: "CME-404 FAILED — expected '>=1'"
+    success_msg: "CME-404 PASSED — Certificate Pinning"
+  ignore_errors: true
+  register: cme_404_assert_2
+  when: cme_404_verify_2 is not skipped
+
+- name: "CME-404 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -A5 'trust-anchors\\|pin-set' <app_source>/res/xml/network_security_config.xml 2>/dev/null | grep -c 'digest'"
+  register: cme_404_verify_3
+  changed_when: false
+  failed_when: false
+
+- name: "CME-404 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_404_verify_3.stdout is search('>=1')"
+    fail_msg: "CME-404 FAILED — expected '>=1'"
+    success_msg: "CME-404 PASSED — Certificate Pinning"
+  ignore_errors: true
+  register: cme_404_assert_3
+  when: cme_404_verify_3 is not skipped
 
 - name: "CME-404 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-404', 'control_name': 'Certificate Pinning', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': 'skipped', 'detail': 'No automated verification'}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-404', 'control_name': 'Certificate Pinning', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_404_assert_0 is not defined or cme_404_assert_0 is not failed) and (cme_404_assert_1 is not defined or cme_404_assert_1 is not failed) and (cme_404_assert_2 is not defined or cme_404_assert_2 is not failed) and (cme_404_assert_3 is not defined or cme_404_assert_3 is not failed)) and (cme_404_assert_0 is defined or cme_404_assert_1 is defined or cme_404_assert_2 is defined or cme_404_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_404_assert_0 is defined and cme_404_assert_0 is failed) | ternary(cme_404_assert_0.msg | default(''), '')), ((cme_404_assert_1 is defined and cme_404_assert_1 is failed) | ternary(cme_404_assert_1.msg | default(''), '')), ((cme_404_assert_2 is defined and cme_404_assert_2 is failed) | ternary(cme_404_assert_2.msg | default(''), '')), ((cme_404_assert_3 is defined and cme_404_assert_3 is failed) | ternary(cme_404_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

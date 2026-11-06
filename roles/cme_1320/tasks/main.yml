@@ -1,0 +1,15 @@
+---
+# CME-1320: Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)
+# This control requires manual/context-specific remediation.
+# Running verification only.
+
+- name: "CME-1320 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1320_skip | default(false)
+
+- name: "CME-1320 | Set manual remediation required"
+  ansible.builtin.set_fact:
+    cme_1320_manual_remediation_required: true
+
+- name: "CME-1320 | Run verification"
+  ansible.builtin.include_tasks: verify.yml

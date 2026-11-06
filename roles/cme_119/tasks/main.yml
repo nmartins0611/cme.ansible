@@ -1,0 +1,19 @@
+---
+# CME-119: Compiler Integer Overflow and Conversion Safety (-ftrapv / UBSan Integer)
+# Remediation strategy: generic (review and customize for your environment)
+# Verification method: Check that system packages are compiled with -ftrapv or UBSan integer sanitizers, or that binaries contain UBSan runtime symbols indicating instrumented integer operations
+
+- name: "CME-119 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_119_skip | default(false)
+
+- name: "CME-119 | Remediation requires environment-specific configuration"
+  ansible.builtin.debug:
+    msg: >-
+      CME-119 (Compiler Integer Overflow and Conversion Safety (-ftrapv / UBSan Integer)) remediation depends on your
+      environment configuration. Override this role's tasks/main.yml
+      with site-specific remediation steps.
+  when: not (cme_119_custom_remediation | default(false))
+
+- name: "CME-119 | Verify current state"
+  ansible.builtin.include_tasks: verify.yml

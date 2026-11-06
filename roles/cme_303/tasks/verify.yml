@@ -2,8 +2,11 @@
 # CME-303: SELinux Booleans (Restrictive)
 # Verification: Check key SELinux booleans are set to restrictive values
 
+- name: "CME-303 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_303_skip | default(false)
 
-- name: "CME-303 | Run verification command"
+- name: "CME-303 | Run verification command (rhel)"
   ansible.builtin.shell:
     cmd: "getsebool httpd_can_network_connect"
   register: cme_303_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family == 'RedHat'
 
-- name: "CME-303 | Assert control is active"
+- name: "CME-303 | Assert control is active (rhel)"
   ansible.builtin.assert:
     that:
       - "cme_303_verify_0.stdout is search('httpd_can_network_connect --> off')"
@@ -21,6 +24,60 @@
   register: cme_303_assert_0
   when: ansible_os_family == 'RedHat' and cme_303_verify_0 is not skipped
 
+- name: "CME-303 | Run verification command (rhel)"
+  ansible.builtin.shell:
+    cmd: "getsebool -a | grep -E 'httpd_can_network_connect|httpd_execmem|allow_user_exec_content|selinuxuser_execmod' | grep -c ' off$'"
+  register: cme_303_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'RedHat'
+
+- name: "CME-303 | Assert control is active (rhel)"
+  ansible.builtin.assert:
+    that:
+      - "cme_303_verify_1.stdout is search('>=3')"
+    fail_msg: "CME-303 FAILED — expected '>=3'"
+    success_msg: "CME-303 PASSED — SELinux Booleans (Restrictive)"
+  ignore_errors: true
+  register: cme_303_assert_1
+  when: ansible_os_family == 'RedHat' and cme_303_verify_1 is not skipped
+
+- name: "CME-303 | Run verification command (rhel)"
+  ansible.builtin.shell:
+    cmd: "getsebool virt_sandbox_use_all_caps"
+  register: cme_303_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'RedHat'
+
+- name: "CME-303 | Assert control is active (rhel)"
+  ansible.builtin.assert:
+    that:
+      - "cme_303_verify_2.stdout is search('virt_sandbox_use_all_caps --> off')"
+    fail_msg: "CME-303 FAILED — expected 'virt_sandbox_use_all_caps --> off'"
+    success_msg: "CME-303 PASSED — SELinux Booleans (Restrictive)"
+  ignore_errors: true
+  register: cme_303_assert_2
+  when: ansible_os_family == 'RedHat' and cme_303_verify_2 is not skipped
+
+- name: "CME-303 | Run verification command (rhel)"
+  ansible.builtin.shell:
+    cmd: "semanage boolean -l | grep httpd_can_network_connect"
+  register: cme_303_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'RedHat'
+
+- name: "CME-303 | Assert control is active (rhel)"
+  ansible.builtin.assert:
+    that:
+      - "cme_303_verify_3.stdout is search('[(]off , off[)]')"
+    fail_msg: "CME-303 FAILED — expected '(off , off)'"
+    success_msg: "CME-303 PASSED — SELinux Booleans (Restrictive)"
+  ignore_errors: true
+  register: cme_303_assert_3
+  when: ansible_os_family == 'RedHat' and cme_303_verify_3 is not skipped
+
 - name: "CME-303 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-303', 'control_name': 'SELinux Booleans (Restrictive)', 'tactic': 'Harden', 'category': 'Mandatory Access Control', 'control_layer': 'OS/Kernel', 'confidence': 'Medium', 'status': ((cme_303_assert_0 is defined and cme_303_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_303_assert_0 is defined) | ternary(cme_303_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-303', 'control_name': 'SELinux Booleans (Restrictive)', 'tactic': 'Harden', 'category': 'Mandatory Access Control', 'control_layer': 'OS/Kernel', 'confidence': 'Medium', 'status': ((((cme_303_assert_0 is not defined or cme_303_assert_0 is not failed) and (cme_303_assert_1 is not defined or cme_303_assert_1 is not failed) and (cme_303_assert_2 is not defined or cme_303_assert_2 is not failed) and (cme_303_assert_3 is not defined or cme_303_assert_3 is not failed)) and (cme_303_assert_0 is defined or cme_303_assert_1 is defined or cme_303_assert_2 is defined or cme_303_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_303_assert_0 is defined and cme_303_assert_0 is failed) | ternary(cme_303_assert_0.msg | default(''), '')), ((cme_303_assert_1 is defined and cme_303_assert_1 is failed) | ternary(cme_303_assert_1.msg | default(''), '')), ((cme_303_assert_2 is defined and cme_303_assert_2 is failed) | ternary(cme_303_assert_2.msg | default(''), '')), ((cme_303_assert_3 is defined and cme_303_assert_3 is failed) | ternary(cme_303_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

@@ -2,6 +2,9 @@
 # CME-916: SameSite Cookie Attribute Enforcement
 # Verification: Verify that all Set-Cookie response headers include SameSite=Lax or SameSite=Strict. Check web server or reverse proxy configuration for cookie attribute enforcement directives.
 
+- name: "CME-916 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_916_skip | default(false)
 
 - name: "CME-916 | Run verification command (rhel)"
   ansible.builtin.shell:
@@ -14,8 +17,8 @@
 - name: "CME-916 | Assert control is active (rhel)"
   ansible.builtin.assert:
     that:
-      - "cme_916_verify_0.stdout is search('SameSite enforcement directive present')"
-    fail_msg: "CME-916 FAILED — expected 'SameSite enforcement directive present'"
+      - "cme_916_verify_0.stdout is search('Non-empty output — Apache mod_headers SameSite enforcement directive found')"
+    fail_msg: "CME-916 FAILED — expected 'Non-empty output — Apache mod_headers SameSite enforcement directive found'"
     success_msg: "CME-916 PASSED — SameSite Cookie Attribute Enforcement"
   ignore_errors: true
   register: cme_916_assert_0
@@ -32,8 +35,8 @@
 - name: "CME-916 | Assert control is active (rhel)"
   ansible.builtin.assert:
     that:
-      - "cme_916_verify_1.stdout is search('SameSite cookie flag directives present')"
-    fail_msg: "CME-916 FAILED — expected 'SameSite cookie flag directives present'"
+      - "cme_916_verify_1.stdout is search('Non-empty output — nginx SameSite cookie flag directive found')"
+    fail_msg: "CME-916 FAILED — expected 'Non-empty output — nginx SameSite cookie flag directive found'"
     success_msg: "CME-916 PASSED — SameSite Cookie Attribute Enforcement"
   ignore_errors: true
   register: cme_916_assert_1
@@ -41,7 +44,7 @@
 
 - name: "CME-916 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "curl -sI https://your-app/ | grep -i \"set-cookie\" | grep -i \"samesite\""
+    cmd: "curl -sI https://<your-app>/ | grep -i \"set-cookie\" | grep -i \"samesite\""
   register: cme_916_verify_2
   changed_when: false
   failed_when: false

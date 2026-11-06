@@ -2,8 +2,11 @@
 # CME-706: Pod Security Standards (Restricted)
 # Verification: Check namespace PSS enforcement label
 
+- name: "CME-706 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_706_skip | default(false)
 
-- name: "CME-706 | Run verification command"
+- name: "CME-706 | Run verification command (kubernetes)"
   ansible.builtin.shell:
     cmd: "kubectl get namespace <ns> -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/enforce}'"
   register: cme_706_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: cme_kubernetes_host | default(false)
 
-- name: "CME-706 | Assert control is active"
+- name: "CME-706 | Assert control is active (kubernetes)"
   ansible.builtin.assert:
     that:
       - "cme_706_verify_0.stdout is search('restricted')"
@@ -21,6 +24,60 @@
   register: cme_706_assert_0
   when: cme_kubernetes_host | default(false) and cme_706_verify_0 is not skipped
 
+- name: "CME-706 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get namespace <ns> -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/enforce-version}'"
+  register: cme_706_verify_1
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-706 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_706_verify_1.stdout is search('latest [(]or a specific version such as v1.28[)]')"
+    fail_msg: "CME-706 FAILED — expected 'latest (or a specific version such as v1.28)'"
+    success_msg: "CME-706 PASSED — Pod Security Standards (Restricted)"
+  ignore_errors: true
+  register: cme_706_assert_1
+  when: cme_kubernetes_host | default(false) and cme_706_verify_1 is not skipped
+
+- name: "CME-706 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl run cme-pss-test --image=busybox --restart=Never --dry-run=server --overrides='{\"spec\":{\"containers\":[{\"name\":\"test\",\"image\":\"busybox\",\"securityContext\":{\"runAsNonRoot\":false,\"allowPrivilegeEscalation\":true}}]}}' -n <ns> 2>&1 | grep -c -i 'forbidden\\|violated'"
+  register: cme_706_verify_2
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-706 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_706_verify_2.stdout is search('>=1 [(]restricted PSS rejects non-compliant workloads[)]')"
+    fail_msg: "CME-706 FAILED — expected '>=1 (restricted PSS rejects non-compliant workloads)'"
+    success_msg: "CME-706 PASSED — Pod Security Standards (Restricted)"
+  ignore_errors: true
+  register: cme_706_assert_2
+  when: cme_kubernetes_host | default(false) and cme_706_verify_2 is not skipped
+
+- name: "CME-706 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get namespace <ns> -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/warn}'"
+  register: cme_706_verify_3
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-706 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_706_verify_3.stdout is search('restricted')"
+    fail_msg: "CME-706 FAILED — expected 'restricted'"
+    success_msg: "CME-706 PASSED — Pod Security Standards (Restricted)"
+  ignore_errors: true
+  register: cme_706_assert_3
+  when: cme_kubernetes_host | default(false) and cme_706_verify_3 is not skipped
+
 - name: "CME-706 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-706', 'control_name': 'Pod Security Standards (Restricted)', 'tactic': 'Isolate', 'category': 'Container Isolation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((cme_706_assert_0 is defined and cme_706_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_706_assert_0 is defined) | ternary(cme_706_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-706', 'control_name': 'Pod Security Standards (Restricted)', 'tactic': 'Isolate', 'category': 'Container Isolation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_706_assert_0 is not defined or cme_706_assert_0 is not failed) and (cme_706_assert_1 is not defined or cme_706_assert_1 is not failed) and (cme_706_assert_2 is not defined or cme_706_assert_2 is not failed) and (cme_706_assert_3 is not defined or cme_706_assert_3 is not failed)) and (cme_706_assert_0 is defined or cme_706_assert_1 is defined or cme_706_assert_2 is defined or cme_706_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_706_assert_0 is defined and cme_706_assert_0 is failed) | ternary(cme_706_assert_0.msg | default(''), '')), ((cme_706_assert_1 is defined and cme_706_assert_1 is failed) | ternary(cme_706_assert_1.msg | default(''), '')), ((cme_706_assert_2 is defined and cme_706_assert_2 is failed) | ternary(cme_706_assert_2.msg | default(''), '')), ((cme_706_assert_3 is defined and cme_706_assert_3 is failed) | ternary(cme_706_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

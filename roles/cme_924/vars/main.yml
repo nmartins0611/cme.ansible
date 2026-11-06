@@ -1,0 +1,11 @@
+---
+cme_id: "CME-924"
+cme_control_name: "Arbitrary Code Guard (ACG)"
+cme_tactic: "Harden"
+cme_category: "Application Controls"
+cme_category_id: "application-controls"
+cme_control_layer: "Application"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Memory corruption exploitation requires bypassing W^X; cannot inject executable code"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Prevents arbitrary code execution after memory write; ROP/JIT spray attacks blocked"}]
+cme_cwe_relationships: ["CWE-94", "CWE-119", "CWE-787", "CWE-1188"]
+cme_platforms: ["Windows 10 1703+", "Windows 11", "Windows Server 2016+"]

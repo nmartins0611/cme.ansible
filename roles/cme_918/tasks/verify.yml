@@ -2,24 +2,27 @@
 # CME-918: URL Path Authorization Enforcement (Forced Browsing Prevention)
 # Verification: Verify that the web server or reverse proxy enforces URL-pattern-based authorization on restricted paths, and that unauthenticated requests to administrative or internal endpoints are denied
 
+- name: "CME-918 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_918_skip | default(false)
 
-- name: "CME-918 | Run verification command (linux)"
+- name: "CME-918 | Run verification command (rhel)"
   ansible.builtin.shell:
     cmd: "grep -rn '<Location\\|<Directory\\|Require valid-user\\|Require group\\|AuthType' /etc/httpd/conf.d/ /etc/httpd/conf/httpd.conf"
   register: cme_918_verify_0
   changed_when: false
   failed_when: false
-  when: ansible_os_family != 'Windows'
+  when: ansible_os_family == 'RedHat'
 
-- name: "CME-918 | Assert control is active (linux)"
+- name: "CME-918 | Assert control is active (rhel)"
   ansible.builtin.assert:
     that:
-      - "cme_918_verify_0.stdout is search('Authorization directives present on administrative and restricted URL paths [(]e.g., /admin, /console, /debug[)]')"
-    fail_msg: "CME-918 FAILED — expected 'Authorization directives present on administrative and restricted URL paths (e.g., /admin, /console, /debug)'"
+      - "cme_918_verify_0.stdout is search('Non-empty output — Apache Location/Directory blocks with Require directives on restricted paths')"
+    fail_msg: "CME-918 FAILED — expected 'Non-empty output — Apache Location/Directory blocks with Require directives on restricted paths'"
     success_msg: "CME-918 PASSED — URL Path Authorization Enforcement (Forced Browsing Prevention)"
   ignore_errors: true
   register: cme_918_assert_0
-  when: ansible_os_family != 'Windows' and cme_918_verify_0 is not skipped
+  when: ansible_os_family == 'RedHat' and cme_918_verify_0 is not skipped
 
 - name: "CME-918 | Run verification command (linux)"
   ansible.builtin.shell:
@@ -32,8 +35,8 @@
 - name: "CME-918 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_918_verify_1.stdout is search('Restricted location blocks with authentication or deny directives for administrative paths')"
-    fail_msg: "CME-918 FAILED — expected 'Restricted location blocks with authentication or deny directives for administrative paths'"
+      - "cme_918_verify_1.stdout is search('Non-empty output — nginx location blocks with auth_basic, auth_request, or deny directives on restricted paths')"
+    fail_msg: "CME-918 FAILED — expected 'Non-empty output — nginx location blocks with auth_basic, auth_request, or deny directives on restricted paths'"
     success_msg: "CME-918 PASSED — URL Path Authorization Enforcement (Forced Browsing Prevention)"
   ignore_errors: true
   register: cme_918_assert_1
@@ -67,8 +70,8 @@
 - name: "CME-918 | Assert control is active (windows)"
   ansible.builtin.assert:
     that:
-      - "cme_918_verify_3.stdout is search('URL Authorization rules restricting access to administrative paths to specific roles')"
-    fail_msg: "CME-918 FAILED — expected 'URL Authorization rules restricting access to administrative paths to specific roles'"
+      - "cme_918_verify_3.stdout is search('Non-empty output — IIS URL Authorization rules with role-based access restrictions on admin paths')"
+    fail_msg: "CME-918 FAILED — expected 'Non-empty output — IIS URL Authorization rules with role-based access restrictions on admin paths'"
     success_msg: "CME-918 PASSED — URL Path Authorization Enforcement (Forced Browsing Prevention)"
   ignore_errors: true
   register: cme_918_assert_3

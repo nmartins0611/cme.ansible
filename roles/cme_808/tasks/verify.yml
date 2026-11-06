@@ -1,0 +1,83 @@
+---
+# CME-808: Local Administrator Password Solution (LAPS)
+# Verification: Verify LAPS policy enforcement via registry (legacy or Windows LAPS) and confirm managed password exists in AD
+
+- name: "CME-808 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_808_skip | default(false)
+
+- name: "CME-808 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft Services\\AdmPwd' -Name AdmPwdEnabled -ErrorAction SilentlyContinue | Select-Object -ExpandProperty AdmPwdEnabled"
+  register: cme_808_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-808 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_808_verify_0.stdout | trim == '1'"
+    fail_msg: "CME-808 FAILED — expected '1'"
+    success_msg: "CME-808 PASSED — Local Administrator Password Solution (LAPS)"
+  ignore_errors: true
+  register: cme_808_assert_0
+  when: ansible_os_family == 'Windows' and cme_808_verify_0 is not skipped
+
+- name: "CME-808 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\LAPS\\Config' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty BackupDirectory"
+  register: cme_808_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-808 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_808_verify_1.stdout is search('>=1')"
+    fail_msg: "CME-808 FAILED — expected '>=1'"
+    success_msg: "CME-808 PASSED — Local Administrator Password Solution (LAPS)"
+  ignore_errors: true
+  register: cme_808_assert_1
+  when: ansible_os_family == 'Windows' and cme_808_verify_1 is not skipped
+
+- name: "CME-808 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft Services\\AdmPwd' -Name PasswordComplexity -ErrorAction SilentlyContinue | Select-Object -ExpandProperty PasswordComplexity"
+  register: cme_808_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-808 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_808_verify_2.stdout | trim == '4'"
+    fail_msg: "CME-808 FAILED — expected '4'"
+    success_msg: "CME-808 PASSED — Local Administrator Password Solution (LAPS)"
+  ignore_errors: true
+  register: cme_808_assert_2
+  when: ansible_os_family == 'Windows' and cme_808_verify_2 is not skipped
+
+- name: "CME-808 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "dsregcmd /status 2>$null | Select-String 'AzureAdJoined' | Select-String 'YES'"
+  register: cme_808_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-808 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_808_verify_3.stdout is search('YES')"
+    fail_msg: "CME-808 FAILED — expected 'YES'"
+    success_msg: "CME-808 PASSED — Local Administrator Password Solution (LAPS)"
+  ignore_errors: true
+  register: cme_808_assert_3
+  when: ansible_os_family == 'Windows' and cme_808_verify_3 is not skipped
+
+- name: "CME-808 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-808', 'control_name': 'Local Administrator Password Solution (LAPS)', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'High', 'status': ((((cme_808_assert_0 is not defined or cme_808_assert_0 is not failed) and (cme_808_assert_1 is not defined or cme_808_assert_1 is not failed) and (cme_808_assert_2 is not defined or cme_808_assert_2 is not failed) and (cme_808_assert_3 is not defined or cme_808_assert_3 is not failed)) and (cme_808_assert_0 is defined or cme_808_assert_1 is defined or cme_808_assert_2 is defined or cme_808_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_808_assert_0 is defined and cme_808_assert_0 is failed) | ternary(cme_808_assert_0.msg | default(''), '')), ((cme_808_assert_1 is defined and cme_808_assert_1 is failed) | ternary(cme_808_assert_1.msg | default(''), '')), ((cme_808_assert_2 is defined and cme_808_assert_2 is failed) | ternary(cme_808_assert_2.msg | default(''), '')), ((cme_808_assert_3 is defined and cme_808_assert_3 is failed) | ternary(cme_808_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

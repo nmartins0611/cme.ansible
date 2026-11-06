@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-808: Local Administrator Password Solution (LAPS)
+
+# Set to true to skip this control
+cme_808_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_808_custom_remediation: false
+

@@ -1,0 +1,115 @@
+---
+# CME-921: URL Request Path Canonicalization Before Authorization
+# Verification: Test that non-canonical URL forms (matrix parameters, dot-segments, encoded path separators) do not bypass authorization on protected endpoints; inspect web server and framework configuration for canonicalization-before-auth settings
+
+- name: "CME-921 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_921_skip | default(false)
+
+- name: "CME-921 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/admin/;anything'"
+  register: cme_921_verify_0
+  changed_when: false
+  failed_when: false
+
+- name: "CME-921 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_921_verify_0.stdout is search('401 or 403 — matrix parameter does not bypass auth')"
+    fail_msg: "CME-921 FAILED — expected '401 or 403 — matrix parameter does not bypass auth'"
+    success_msg: "CME-921 PASSED — URL Request Path Canonicalization Before Authorization"
+  ignore_errors: true
+  register: cme_921_assert_0
+  when: cme_921_verify_0 is not skipped
+
+- name: "CME-921 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/./admin/'"
+  register: cme_921_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-921 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_921_verify_1.stdout is search('401 or 403 — dot-segment does not bypass auth')"
+    fail_msg: "CME-921 FAILED — expected '401 or 403 — dot-segment does not bypass auth'"
+    success_msg: "CME-921 PASSED — URL Request Path Canonicalization Before Authorization"
+  ignore_errors: true
+  register: cme_921_assert_1
+  when: cme_921_verify_1 is not skipped
+
+- name: "CME-921 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/%2e/admin/'"
+  register: cme_921_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-921 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_921_verify_2.stdout is search('401 or 403 — encoded dot does not bypass auth')"
+    fail_msg: "CME-921 FAILED — expected '401 or 403 — encoded dot does not bypass auth'"
+    success_msg: "CME-921 PASSED — URL Request Path Canonicalization Before Authorization"
+  ignore_errors: true
+  register: cme_921_assert_2
+  when: cme_921_verify_2 is not skipped
+
+- name: "CME-921 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'StrictHttpFirewall\\|setAllowSemicolon\\|setAllowUrlEncodedPercent\\|setAllowUrlEncodedSlash' <app_source>/"
+  register: cme_921_verify_3
+  changed_when: false
+  failed_when: false
+
+- name: "CME-921 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_921_verify_3.stdout is search('StrictHttpFirewall configured with restrictive defaults')"
+    fail_msg: "CME-921 FAILED — expected 'StrictHttpFirewall configured with restrictive defaults'"
+    success_msg: "CME-921 PASSED — URL Request Path Canonicalization Before Authorization"
+  ignore_errors: true
+  register: cme_921_assert_3
+  when: cme_921_verify_3 is not skipped
+
+- name: "CME-921 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -E 'merge_slashes|proxy_pass.*\\$uri' /etc/nginx/nginx.conf /etc/nginx/conf.d/*.conf 2>/dev/null"
+  register: cme_921_verify_4
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-921 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_921_verify_4.stdout is search('merge_slashes on [(]default[)]; proxy_pass uses normalized $uri')"
+    fail_msg: "CME-921 FAILED — expected 'merge_slashes on (default); proxy_pass uses normalized $uri'"
+    success_msg: "CME-921 PASSED — URL Request Path Canonicalization Before Authorization"
+  ignore_errors: true
+  register: cme_921_assert_4
+  when: ansible_os_family != 'Windows' and cme_921_verify_4 is not skipped
+
+- name: "CME-921 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -i 'AllowEncodedSlashes|AllowEncodedPercent' /etc/httpd/conf/*.conf /etc/apache2/*.conf 2>/dev/null"
+  register: cme_921_verify_5
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-921 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_921_verify_5.stdout is search('AllowEncodedSlashes NoDecode or absent [(]default deny[)]')"
+    fail_msg: "CME-921 FAILED — expected 'AllowEncodedSlashes NoDecode or absent (default deny)'"
+    success_msg: "CME-921 PASSED — URL Request Path Canonicalization Before Authorization"
+  ignore_errors: true
+  register: cme_921_assert_5
+  when: ansible_os_family != 'Windows' and cme_921_verify_5 is not skipped
+
+- name: "CME-921 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-921', 'control_name': 'URL Request Path Canonicalization Before Authorization', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_921_assert_0 is not defined or cme_921_assert_0 is not failed) and (cme_921_assert_1 is not defined or cme_921_assert_1 is not failed) and (cme_921_assert_2 is not defined or cme_921_assert_2 is not failed) and (cme_921_assert_3 is not defined or cme_921_assert_3 is not failed) and (cme_921_assert_4 is not defined or cme_921_assert_4 is not failed) and (cme_921_assert_5 is not defined or cme_921_assert_5 is not failed)) and (cme_921_assert_0 is defined or cme_921_assert_1 is defined or cme_921_assert_2 is defined or cme_921_assert_3 is defined or cme_921_assert_4 is defined or cme_921_assert_5 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_921_assert_0 is defined and cme_921_assert_0 is failed) | ternary(cme_921_assert_0.msg | default(''), '')), ((cme_921_assert_1 is defined and cme_921_assert_1 is failed) | ternary(cme_921_assert_1.msg | default(''), '')), ((cme_921_assert_2 is defined and cme_921_assert_2 is failed) | ternary(cme_921_assert_2.msg | default(''), '')), ((cme_921_assert_3 is defined and cme_921_assert_3 is failed) | ternary(cme_921_assert_3.msg | default(''), '')), ((cme_921_assert_4 is defined and cme_921_assert_4 is failed) | ternary(cme_921_assert_4.msg | default(''), '')), ((cme_921_assert_5 is defined and cme_921_assert_5 is failed) | ternary(cme_921_assert_5.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

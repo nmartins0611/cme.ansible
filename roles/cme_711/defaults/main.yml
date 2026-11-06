@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-711: Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)
+
+# Set to true to skip this control
+cme_711_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_711_custom_remediation: false
+

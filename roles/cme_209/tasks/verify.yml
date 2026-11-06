@@ -1,0 +1,83 @@
+---
+# CME-209: Kubernetes NetworkPolicy Enforcement
+# Verification: Verify NetworkPolicy resources exist and CNI enforces them
+
+- name: "CME-209 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_209_skip | default(false)
+
+- name: "CME-209 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get networkpolicy -A"
+  register: cme_209_verify_0
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-209 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_209_verify_0.stdout is search('NetworkPolicy resources exist for sensitive namespaces')"
+    fail_msg: "CME-209 FAILED — expected 'NetworkPolicy resources exist for sensitive namespaces'"
+    success_msg: "CME-209 PASSED — Kubernetes NetworkPolicy Enforcement"
+  ignore_errors: true
+  register: cme_209_assert_0
+  when: cme_kubernetes_host | default(false) and cme_209_verify_0 is not skipped
+
+- name: "CME-209 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl describe networkpolicy <policy-name> -n <namespace> | grep -E 'policyTypes|Ingress|Egress'"
+  register: cme_209_verify_1
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-209 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_209_verify_1.stdout is search('policyTypes includes Ingress and/or Egress with rules defined')"
+    fail_msg: "CME-209 FAILED — expected 'policyTypes includes Ingress and/or Egress with rules defined'"
+    success_msg: "CME-209 PASSED — Kubernetes NetworkPolicy Enforcement"
+  ignore_errors: true
+  register: cme_209_assert_1
+  when: cme_kubernetes_host | default(false) and cme_209_verify_1 is not skipped
+
+- name: "CME-209 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get networkpolicy -n <namespace> -o jsonpath='{.items[?(@.spec.podSelector.matchLabels=={})].metadata.name}'"
+  register: cme_209_verify_2
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-209 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_209_verify_2.stdout is search('default-deny policy exists [(]empty podSelector = all pods[)]')"
+    fail_msg: "CME-209 FAILED — expected 'default-deny policy exists (empty podSelector = all pods)'"
+    success_msg: "CME-209 PASSED — Kubernetes NetworkPolicy Enforcement"
+  ignore_errors: true
+  register: cme_209_assert_2
+  when: cme_kubernetes_host | default(false) and cme_209_verify_2 is not skipped
+
+- name: "CME-209 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get pods -n kube-system -l 'k8s-app in (calico-node, cilium, weave-net, antrea-agent)' | grep -c Running"
+  register: cme_209_verify_3
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-209 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_209_verify_3.stdout is search('>0 [(]CNI plugin running[)]')"
+    fail_msg: "CME-209 FAILED — expected '>0 (CNI plugin running)'"
+    success_msg: "CME-209 PASSED — Kubernetes NetworkPolicy Enforcement"
+  ignore_errors: true
+  register: cme_209_assert_3
+  when: cme_kubernetes_host | default(false) and cme_209_verify_3 is not skipped
+
+- name: "CME-209 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-209', 'control_name': 'Kubernetes NetworkPolicy Enforcement', 'tactic': 'Isolate', 'category': 'Network Isolation', 'control_layer': 'Network', 'confidence': 'Medium', 'status': ((((cme_209_assert_0 is not defined or cme_209_assert_0 is not failed) and (cme_209_assert_1 is not defined or cme_209_assert_1 is not failed) and (cme_209_assert_2 is not defined or cme_209_assert_2 is not failed) and (cme_209_assert_3 is not defined or cme_209_assert_3 is not failed)) and (cme_209_assert_0 is defined or cme_209_assert_1 is defined or cme_209_assert_2 is defined or cme_209_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_209_assert_0 is defined and cme_209_assert_0 is failed) | ternary(cme_209_assert_0.msg | default(''), '')), ((cme_209_assert_1 is defined and cme_209_assert_1 is failed) | ternary(cme_209_assert_1.msg | default(''), '')), ((cme_209_assert_2 is defined and cme_209_assert_2 is failed) | ternary(cme_209_assert_2.msg | default(''), '')), ((cme_209_assert_3 is defined and cme_209_assert_3 is failed) | ternary(cme_209_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

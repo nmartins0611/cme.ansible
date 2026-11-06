@@ -1,0 +1,11 @@
+---
+cme_id: "CME-925"
+cme_control_name: "Windows Defender Application Control (WDAC)"
+cme_tactic: "Harden"
+cme_category: "Application Controls"
+cme_category_id: "application-controls"
+cme_control_layer: "Application"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Unsigned/untrusted binaries blocked at kernel level; requires trusted publisher signature or hash"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Prevents execution of malicious code; attackers cannot run unsigned payloads"}]
+cme_cwe_relationships: ["CWE-494", "CWE-829", "CWE-345"]
+cme_platforms: ["Windows 10 1903+", "Windows 11", "Windows Server 2016+"]

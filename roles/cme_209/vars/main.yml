@@ -1,0 +1,11 @@
+---
+cme_id: "CME-209"
+cme_control_name: "Kubernetes NetworkPolicy Enforcement"
+cme_tactic: "Isolate"
+cme_category: "Network Isolation"
+cme_category_id: "network-isolation"
+cme_control_layer: "Network"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AV", "from": "N", "to": "A", "rationale": "Network attack vector restricted to adjacent pods/namespaces; default-deny blocks lateral movement"}, {"metric": "S", "from": "C", "to": "U", "rationale": "Scope change prevented; compromised pod cannot reach other namespaces without explicit policy"}]
+cme_cwe_relationships: ["CWE-284", "CWE-923", "CWE-669"]
+cme_platforms: ["Kubernetes with CNI plugin (Calico, Cilium, Weave, Antrea)", "OpenShift 4.x"]

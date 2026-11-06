@@ -1,0 +1,65 @@
+---
+# CME-305: macOS System Integrity Protection (SIP)
+# Verification: Verify SIP status and individual protection flags
+
+- name: "CME-305 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_305_skip | default(false)
+
+- name: "CME-305 | Run verification command (macos)"
+  ansible.builtin.shell:
+    cmd: "csrutil status"
+  register: cme_305_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_system == 'macos'
+
+- name: "CME-305 | Assert control is active (macos)"
+  ansible.builtin.assert:
+    that:
+      - "cme_305_verify_0.stdout is search('System Integrity Protection status: enabled.')"
+    fail_msg: "CME-305 FAILED — expected 'System Integrity Protection status: enabled.'"
+    success_msg: "CME-305 PASSED — macOS System Integrity Protection (SIP)"
+  ignore_errors: true
+  register: cme_305_assert_0
+  when: ansible_system == 'macos' and cme_305_verify_0 is not skipped
+
+- name: "CME-305 | Run verification command (macos)"
+  ansible.builtin.shell:
+    cmd: "csrutil status | grep -c enabled"
+  register: cme_305_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_system == 'macos'
+
+- name: "CME-305 | Assert control is active (macos)"
+  ansible.builtin.assert:
+    that:
+      - "cme_305_verify_1.stdout | trim == '1'"
+    fail_msg: "CME-305 FAILED — expected '1'"
+    success_msg: "CME-305 PASSED — macOS System Integrity Protection (SIP)"
+  ignore_errors: true
+  register: cme_305_assert_1
+  when: ansible_system == 'macos' and cme_305_verify_1 is not skipped
+
+- name: "CME-305 | Run verification command (macos)"
+  ansible.builtin.shell:
+    cmd: "nvram -p | grep csr-active-config"
+  register: cme_305_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_system == 'macos'
+
+- name: "CME-305 | Assert control is active (macos)"
+  ansible.builtin.assert:
+    that:
+      - "cme_305_verify_2.stdout is search('No output [(]SIP fully enabled[)] or csr-active-config=%00%00%00%00')"
+    fail_msg: "CME-305 FAILED — expected 'No output (SIP fully enabled) or csr-active-config=%00%00%00%00'"
+    success_msg: "CME-305 PASSED — macOS System Integrity Protection (SIP)"
+  ignore_errors: true
+  register: cme_305_assert_2
+  when: ansible_system == 'macos' and cme_305_verify_2 is not skipped
+
+- name: "CME-305 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-305', 'control_name': 'macOS System Integrity Protection (SIP)', 'tactic': 'Harden', 'category': 'Mandatory Access Control', 'control_layer': 'OS/Kernel', 'confidence': 'Medium', 'status': ((((cme_305_assert_0 is not defined or cme_305_assert_0 is not failed) and (cme_305_assert_1 is not defined or cme_305_assert_1 is not failed) and (cme_305_assert_2 is not defined or cme_305_assert_2 is not failed)) and (cme_305_assert_0 is defined or cme_305_assert_1 is defined or cme_305_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_305_assert_0 is defined and cme_305_assert_0 is failed) | ternary(cme_305_assert_0.msg | default(''), '')), ((cme_305_assert_1 is defined and cme_305_assert_1 is failed) | ternary(cme_305_assert_1.msg | default(''), '')), ((cme_305_assert_2 is defined and cme_305_assert_2 is failed) | ternary(cme_305_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

@@ -2,6 +2,9 @@
 # CME-914: Strict CORS Origin Allowlist Enforcement
 # Verification: Test that the server rejects unapproved origins and does not reflect arbitrary Origin headers in CORS response headers
 
+- name: "CME-914 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_914_skip | default(false)
 
 - name: "CME-914 | Run verification command (any)"
   ansible.builtin.shell:
@@ -13,8 +16,8 @@
 - name: "CME-914 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_914_verify_0.stdout is search('No Access-Control-Allow-Origin header, or not reflecting evil.example.com')"
-    fail_msg: "CME-914 FAILED — expected 'No Access-Control-Allow-Origin header, or not reflecting evil.example.com'"
+      - "cme_914_verify_0.stdout is search('Empty output [(]no CORS headers returned for untrusted origin[)]')"
+    fail_msg: "CME-914 FAILED — expected 'Empty output (no CORS headers returned for untrusted origin)'"
     success_msg: "CME-914 PASSED — Strict CORS Origin Allowlist Enforcement"
   ignore_errors: true
   register: cme_914_assert_0
@@ -37,6 +40,23 @@
   register: cme_914_assert_1
   when: cme_914_verify_1 is not skipped
 
+- name: "CME-914 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'Access-Control-Allow-Origin.*\\*\\|cors_allow_all\\|CORS_ORIGIN_ALLOW_ALL\\|allowedOrigins.*\\*\\|req\\.headers\\[.origin.\\]\\|\\$_SERVER.*HTTP_ORIGIN' <app_source>/"
+  register: cme_914_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-914 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_914_verify_2.stdout is search('Empty output [(]no wildcard CORS or origin reflection patterns found[)]')"
+    fail_msg: "CME-914 FAILED — expected 'Empty output (no wildcard CORS or origin reflection patterns found)'"
+    success_msg: "CME-914 PASSED — Strict CORS Origin Allowlist Enforcement"
+  ignore_errors: true
+  register: cme_914_assert_2
+  when: cme_914_verify_2 is not skipped
+
 - name: "CME-914 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-914', 'control_name': 'Strict CORS Origin Allowlist Enforcement', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_914_assert_0 is not defined or cme_914_assert_0 is not failed) and (cme_914_assert_1 is not defined or cme_914_assert_1 is not failed)) and (cme_914_assert_0 is defined or cme_914_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_914_assert_0 is defined and cme_914_assert_0 is failed) | ternary(cme_914_assert_0.msg | default(''), '')), ((cme_914_assert_1 is defined and cme_914_assert_1 is failed) | ternary(cme_914_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-914', 'control_name': 'Strict CORS Origin Allowlist Enforcement', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_914_assert_0 is not defined or cme_914_assert_0 is not failed) and (cme_914_assert_1 is not defined or cme_914_assert_1 is not failed) and (cme_914_assert_2 is not defined or cme_914_assert_2 is not failed)) and (cme_914_assert_0 is defined or cme_914_assert_1 is defined or cme_914_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_914_assert_0 is defined and cme_914_assert_0 is failed) | ternary(cme_914_assert_0.msg | default(''), '')), ((cme_914_assert_1 is defined and cme_914_assert_1 is failed) | ternary(cme_914_assert_1.msg | default(''), '')), ((cme_914_assert_2 is defined and cme_914_assert_2 is failed) | ternary(cme_914_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

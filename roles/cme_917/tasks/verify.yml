@@ -2,24 +2,27 @@
 # CME-917: Worker Process Recycling (MaxConnectionsPerChild / max_requests)
 # Verification: Check that application server worker recycling is configured with a finite request limit
 
+- name: "CME-917 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_917_skip | default(false)
 
-- name: "CME-917 | Run verification command (linux)"
+- name: "CME-917 | Run verification command (rhel)"
   ansible.builtin.shell:
     cmd: "grep -i MaxConnectionsPerChild /etc/httpd/conf/*.conf /etc/httpd/conf.d/*.conf 2>/dev/null"
   register: cme_917_verify_0
   changed_when: false
   failed_when: false
-  when: ansible_os_family != 'Windows'
+  when: ansible_os_family == 'RedHat'
 
-- name: "CME-917 | Assert control is active (linux)"
+- name: "CME-917 | Assert control is active (rhel)"
   ansible.builtin.assert:
     that:
-      - "cme_917_verify_0.stdout is search('A positive integer value [(]not 0, which means unlimited[)]')"
-    fail_msg: "CME-917 FAILED — expected 'A positive integer value (not 0, which means unlimited)'"
+      - "cme_917_verify_0.stdout is search('Non-empty output with a positive integer [(]not 0, which disables recycling[)]')"
+    fail_msg: "CME-917 FAILED — expected 'Non-empty output with a positive integer (not 0, which disables recycling)'"
     success_msg: "CME-917 PASSED — Worker Process Recycling (MaxConnectionsPerChild / max_requests)"
   ignore_errors: true
   register: cme_917_assert_0
-  when: ansible_os_family != 'Windows' and cme_917_verify_0 is not skipped
+  when: ansible_os_family == 'RedHat' and cme_917_verify_0 is not skipped
 
 - name: "CME-917 | Run verification command (linux)"
   ansible.builtin.shell:
@@ -32,8 +35,8 @@
 - name: "CME-917 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_917_verify_1.stdout is search('A positive integer value [(]not 0[)]')"
-    fail_msg: "CME-917 FAILED — expected 'A positive integer value (not 0)'"
+      - "cme_917_verify_1.stdout is search('Non-empty output with a positive integer [(]not 0, which disables recycling[)]')"
+    fail_msg: "CME-917 FAILED — expected 'Non-empty output with a positive integer (not 0, which disables recycling)'"
     success_msg: "CME-917 PASSED — Worker Process Recycling (MaxConnectionsPerChild / max_requests)"
   ignore_errors: true
   register: cme_917_assert_1
@@ -41,7 +44,7 @@
 
 - name: "CME-917 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "grep -E 'max.requests|max-requests' /etc/gunicorn/*.py /etc/gunicorn/*.conf 2>/dev/null"
+    cmd: "ps aux | grep '[g]unicorn' | grep -oE '\\-\\-max-requests[= ][0-9]+'"
   register: cme_917_verify_2
   changed_when: false
   failed_when: false
@@ -50,8 +53,8 @@
 - name: "CME-917 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_917_verify_2.stdout is search('A positive integer value')"
-    fail_msg: "CME-917 FAILED — expected 'A positive integer value'"
+      - "cme_917_verify_2.stdout is search('Non-empty output — --max-requests flag present on running Gunicorn workers')"
+    fail_msg: "CME-917 FAILED — expected 'Non-empty output — --max-requests flag present on running Gunicorn workers'"
     success_msg: "CME-917 PASSED — Worker Process Recycling (MaxConnectionsPerChild / max_requests)"
   ignore_errors: true
   register: cme_917_assert_2

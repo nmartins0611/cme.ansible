@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-120: Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)
+
+# Set to true to skip this control
+cme_120_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_120_custom_remediation: false
+

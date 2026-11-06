@@ -1,0 +1,62 @@
+---
+# CME-1321: Trust Boundary Input Sanitization (Cross-Boundary Data Validation)
+# Verification: Review application architecture documentation for explicit trust boundary identification. Verify that validation middleware or schema enforcement is configured at each identified boundary. Check deserialization paths for type-safe, allowlist-based deserializers.
+
+- name: "CME-1321 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1321_skip | default(false)
+
+- name: "CME-1321 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn '@Valid\\|@Validated\\|ValidationPipe\\|validate_on_submit\\|Schema.parse\\|pydantic.BaseModel' <source>/ --include='*.java' --include='*.py' --include='*.ts' | head -20"
+  register: cme_1321_verify_0
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1321 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1321_verify_0.stdout is search('Trust boundary entry points use framework validation annotations or schema enforcement')"
+    fail_msg: "CME-1321 FAILED — expected 'Trust boundary entry points use framework validation annotations or schema enforcement'"
+    success_msg: "CME-1321 PASSED — Trust Boundary Input Sanitization (Cross-Boundary Data Validation)"
+  ignore_errors: true
+  register: cme_1321_assert_0
+  when: cme_1321_verify_0 is not skipped
+
+- name: "CME-1321 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'ObjectInputStream\\|pickle.load\\|yaml.load\\|eval(\\|unserialize(' <source>/ --include='*.java' --include='*.py' --include='*.php' | head -10"
+  register: cme_1321_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1321 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1321_verify_1.stdout is search('No unsafe deserialization — use type-safe alternatives [(]ObjectInputFilter, pickle with allowlist, yaml.safe_load[)]')"
+    fail_msg: "CME-1321 FAILED — expected 'No unsafe deserialization — use type-safe alternatives (ObjectInputFilter, pickle with allowlist, yaml.safe_load)'"
+    success_msg: "CME-1321 PASSED — Trust Boundary Input Sanitization (Cross-Boundary Data Validation)"
+  ignore_errors: true
+  register: cme_1321_assert_1
+  when: cme_1321_verify_1 is not skipped
+
+- name: "CME-1321 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'session\\[.*request\\|session.setAttribute.*getParameter\\|req.session.*req.body' <source>/ | head -10"
+  register: cme_1321_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1321 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1321_verify_2.stdout is search('No direct assignment of user input to session state without validation')"
+    fail_msg: "CME-1321 FAILED — expected 'No direct assignment of user input to session state without validation'"
+    success_msg: "CME-1321 PASSED — Trust Boundary Input Sanitization (Cross-Boundary Data Validation)"
+  ignore_errors: true
+  register: cme_1321_assert_2
+  when: cme_1321_verify_2 is not skipped
+
+- name: "CME-1321 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1321', 'control_name': 'Trust Boundary Input Sanitization (Cross-Boundary Data Validation)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1321_assert_0 is not defined or cme_1321_assert_0 is not failed) and (cme_1321_assert_1 is not defined or cme_1321_assert_1 is not failed) and (cme_1321_assert_2 is not defined or cme_1321_assert_2 is not failed)) and (cme_1321_assert_0 is defined or cme_1321_assert_1 is defined or cme_1321_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1321_assert_0 is defined and cme_1321_assert_0 is failed) | ternary(cme_1321_assert_0.msg | default(''), '')), ((cme_1321_assert_1 is defined and cme_1321_assert_1 is failed) | ternary(cme_1321_assert_1.msg | default(''), '')), ((cme_1321_assert_2 is defined and cme_1321_assert_2 is failed) | ternary(cme_1321_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

@@ -2,10 +2,13 @@
 # CME-1317: XML External Entity Prevention (Secure XML Parser Configuration)
 # Verification: Verify that XML parsers are configured to disable external entities and DTD processing across all application languages in use
 
+- name: "CME-1317 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1317_skip | default(false)
 
 - name: "CME-1317 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'FEATURE_SECURE_PROCESSING\\|disallow-doctype-decl\\|XMLConstants\\|setFeature.*external' <app_source>/"
+    cmd: "grep -rn 'FEATURE_SECURE_PROCESSING\\|disallow-doctype-decl\\|ACCESS_EXTERNAL_DTD\\|ACCESS_EXTERNAL_SCHEMA\\|IS_SUPPORTING_EXTERNAL_ENTITIES\\|SUPPORT_DTD' <app_source>/"
   register: cme_1317_verify_0
   changed_when: false
   failed_when: false
@@ -13,8 +16,8 @@
 - name: "CME-1317 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1317_verify_0.stdout is search('Secure XML parsing features enabled in Java XML parser configuration')"
-    fail_msg: "CME-1317 FAILED — expected 'Secure XML parsing features enabled in Java XML parser configuration'"
+      - "cme_1317_verify_0.stdout is search('Java XML parser configured with XXE-prevention features [(]external DTD/schema access disabled, entity support disabled[)]')"
+    fail_msg: "CME-1317 FAILED — expected 'Java XML parser configured with XXE-prevention features (external DTD/schema access disabled, entity support disabled)'"
     success_msg: "CME-1317 PASSED — XML External Entity Prevention (Secure XML Parser Configuration)"
   ignore_errors: true
   register: cme_1317_assert_0
@@ -39,7 +42,7 @@
 
 - name: "CME-1317 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'DtdProcessing.Prohibit\\|ProhibitDtd.*true\\|XmlReaderSettings' <app_source>/"
+    cmd: "grep -rn 'DtdProcessing.Prohibit\\|ProhibitDtd.*true\\|XmlResolver.*null' <app_source>/"
   register: cme_1317_verify_2
   changed_when: false
   failed_when: false
@@ -47,8 +50,8 @@
 - name: "CME-1317 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1317_verify_2.stdout is search('.NET XML parsing prohibits DTD processing')"
-    fail_msg: "CME-1317 FAILED — expected '.NET XML parsing prohibits DTD processing'"
+      - "cme_1317_verify_2.stdout is search('.NET XML parsing prohibits DTD processing or sets XmlResolver to null')"
+    fail_msg: "CME-1317 FAILED — expected '.NET XML parsing prohibits DTD processing or sets XmlResolver to null'"
     success_msg: "CME-1317 PASSED — XML External Entity Prevention (Secure XML Parser Configuration)"
   ignore_errors: true
   register: cme_1317_assert_2
@@ -56,7 +59,7 @@
 
 - name: "CME-1317 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'libxml_disable_entity_loader\\|LIBXML_NOENT\\|XML_PARSE_NOENT' <app_source>/"
+    cmd: "grep -rn 'libxml_disable_entity_loader' <app_source>/"
   register: cme_1317_verify_3
   changed_when: false
   failed_when: false
@@ -64,13 +67,64 @@
 - name: "CME-1317 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1317_verify_3.stdout is search('PHP/C XML parsing has external entity loading disabled')"
-    fail_msg: "CME-1317 FAILED — expected 'PHP/C XML parsing has external entity loading disabled'"
+      - "cme_1317_verify_3.stdout is search('PHP XML parsing has external entity loading disabled via libxml_disable_entity_loader[(]true[)]')"
+    fail_msg: "CME-1317 FAILED — expected 'PHP XML parsing has external entity loading disabled via libxml_disable_entity_loader(true)'"
     success_msg: "CME-1317 PASSED — XML External Entity Prevention (Secure XML Parser Configuration)"
   ignore_errors: true
   register: cme_1317_assert_3
   when: cme_1317_verify_3 is not skipped
 
+- name: "CME-1317 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'LIBXML_NOENT\\|XML_PARSE_NOENT' <app_source>/"
+  register: cme_1317_verify_4
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1317 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1317_verify_4.stdout is search('Zero matches — LIBXML_NOENT/XML_PARSE_NOENT enables entity substitution [(]misleading name[)] and is a vulnerability indicator, not a safety control')"
+    fail_msg: "CME-1317 FAILED — expected 'Zero matches — LIBXML_NOENT/XML_PARSE_NOENT enables entity substitution (misleading name) and is a vulnerability indicator, not a safety control'"
+    success_msg: "CME-1317 PASSED — XML External Entity Prevention (Secure XML Parser Configuration)"
+  ignore_errors: true
+  register: cme_1317_assert_4
+  when: cme_1317_verify_4 is not skipped
+
+- name: "CME-1317 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'xml\\.NewDecoder\\|xml\\.Decoder\\|encoding/xml' <app_source>/ | head -10"
+  register: cme_1317_verify_5
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1317 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1317_verify_5.stdout is search('Go XML parsing present — verify no external entity resolution configuration [(]Go xml.Decoder does not resolve external entities by default[)]')"
+    fail_msg: "CME-1317 FAILED — expected 'Go XML parsing present — verify no external entity resolution configuration (Go xml.Decoder does not resolve external entities by default)'"
+    success_msg: "CME-1317 PASSED — XML External Entity Prevention (Secure XML Parser Configuration)"
+  ignore_errors: true
+  register: cme_1317_assert_5
+  when: cme_1317_verify_5 is not skipped
+
+- name: "CME-1317 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "printf '<?xml version=\"1.0\"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/hostname\">]><root>&xxe;</root>' | curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/xml' -d @- <app_endpoint>"
+  register: cme_1317_verify_6
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1317 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1317_verify_6.stdout is search('^[(]400|403|422[)]$')"
+    fail_msg: "CME-1317 FAILED — expected '^(400|403|422)$'"
+    success_msg: "CME-1317 PASSED — XML External Entity Prevention (Secure XML Parser Configuration)"
+  ignore_errors: true
+  register: cme_1317_assert_6
+  when: cme_1317_verify_6 is not skipped
+
 - name: "CME-1317 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1317', 'control_name': 'XML External Entity Prevention (Secure XML Parser Configuration)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1317_assert_0 is not defined or cme_1317_assert_0 is not failed) and (cme_1317_assert_1 is not defined or cme_1317_assert_1 is not failed) and (cme_1317_assert_2 is not defined or cme_1317_assert_2 is not failed) and (cme_1317_assert_3 is not defined or cme_1317_assert_3 is not failed)) and (cme_1317_assert_0 is defined or cme_1317_assert_1 is defined or cme_1317_assert_2 is defined or cme_1317_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1317_assert_0 is defined and cme_1317_assert_0 is failed) | ternary(cme_1317_assert_0.msg | default(''), '')), ((cme_1317_assert_1 is defined and cme_1317_assert_1 is failed) | ternary(cme_1317_assert_1.msg | default(''), '')), ((cme_1317_assert_2 is defined and cme_1317_assert_2 is failed) | ternary(cme_1317_assert_2.msg | default(''), '')), ((cme_1317_assert_3 is defined and cme_1317_assert_3 is failed) | ternary(cme_1317_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1317', 'control_name': 'XML External Entity Prevention (Secure XML Parser Configuration)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1317_assert_0 is not defined or cme_1317_assert_0 is not failed) and (cme_1317_assert_1 is not defined or cme_1317_assert_1 is not failed) and (cme_1317_assert_2 is not defined or cme_1317_assert_2 is not failed) and (cme_1317_assert_3 is not defined or cme_1317_assert_3 is not failed) and (cme_1317_assert_4 is not defined or cme_1317_assert_4 is not failed) and (cme_1317_assert_5 is not defined or cme_1317_assert_5 is not failed) and (cme_1317_assert_6 is not defined or cme_1317_assert_6 is not failed)) and (cme_1317_assert_0 is defined or cme_1317_assert_1 is defined or cme_1317_assert_2 is defined or cme_1317_assert_3 is defined or cme_1317_assert_4 is defined or cme_1317_assert_5 is defined or cme_1317_assert_6 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1317_assert_0 is defined and cme_1317_assert_0 is failed) | ternary(cme_1317_assert_0.msg | default(''), '')), ((cme_1317_assert_1 is defined and cme_1317_assert_1 is failed) | ternary(cme_1317_assert_1.msg | default(''), '')), ((cme_1317_assert_2 is defined and cme_1317_assert_2 is failed) | ternary(cme_1317_assert_2.msg | default(''), '')), ((cme_1317_assert_3 is defined and cme_1317_assert_3 is failed) | ternary(cme_1317_assert_3.msg | default(''), '')), ((cme_1317_assert_4 is defined and cme_1317_assert_4 is failed) | ternary(cme_1317_assert_4.msg | default(''), '')), ((cme_1317_assert_5 is defined and cme_1317_assert_5 is failed) | ternary(cme_1317_assert_5.msg | default(''), '')), ((cme_1317_assert_6 is defined and cme_1317_assert_6 is failed) | ternary(cme_1317_assert_6.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

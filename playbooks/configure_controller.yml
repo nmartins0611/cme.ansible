@@ -115,7 +115,7 @@
         scm_url: "{{ cme_scm_url }}"
         scm_branch: "{{ cme_scm_branch }}"
         scm_update_on_launch: true
-        description: "CME compliance-as-code collection — 118 security controls"
+        description: "CME compliance-as-code collection — 139 security controls"
         state: present
 
     # ── Inventory ───────────────────────────────────────────────────

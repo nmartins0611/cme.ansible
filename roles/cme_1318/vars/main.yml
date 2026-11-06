@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1318"
+cme_control_name: "LDAP Injection Prevention"
+cme_tactic: "Harden"
+cme_category: "Application Input Validation"
+cme_category_id: "application-input-validation"
+cme_control_layer: "Application"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Requires crafted input AND LDAP filter bypass; escaping prevents filter manipulation"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Prevents unauthorized directory writes and authentication bypass via filter injection"}, {"metric": "C", "from": "H", "to": "L", "rationale": "Prevents directory enumeration and unauthorized data extraction via wildcard injection"}]
+cme_cwe_relationships: ["CWE-90", "CWE-943", "CWE-20"]
+cme_platforms: ["Any"]

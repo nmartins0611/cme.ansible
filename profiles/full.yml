@@ -12,6 +12,9 @@ controls:
   - cme_1009
   - cme_101
   - cme_1010
+  - cme_1011
+  - cme_1012
+  - cme_1013
   - cme_102
   - cme_103
   - cme_104
@@ -31,10 +34,13 @@ controls:
   - cme_116
   - cme_117
   - cme_118
+  - cme_119
+  - cme_120
   - cme_1201
   - cme_1202
   - cme_1203
   - cme_1204
+  - cme_121
   - cme_1301
   - cme_1302
   - cme_1303
@@ -42,7 +48,6 @@ controls:
   - cme_1305
   - cme_1306
   - cme_1307
-  - cme_1308
   - cme_1309
   - cme_1310
   - cme_1311
@@ -52,6 +57,10 @@ controls:
   - cme_1315
   - cme_1316
   - cme_1317
+  - cme_1318
+  - cme_1319
+  - cme_1320
+  - cme_1321
   - cme_201
   - cme_202
   - cme_203
@@ -60,10 +69,12 @@ controls:
   - cme_206
   - cme_207
   - cme_208
+  - cme_209
   - cme_301
   - cme_302
   - cme_303
   - cme_304
+  - cme_305
   - cme_401
   - cme_402
   - cme_403
@@ -71,6 +82,7 @@ controls:
   - cme_405
   - cme_406
   - cme_407
+  - cme_408
   - cme_501
   - cme_502
   - cme_503
@@ -93,6 +105,9 @@ controls:
   - cme_708
   - cme_709
   - cme_710
+  - cme_711
+  - cme_712
+  - cme_713
   - cme_801
   - cme_802
   - cme_803
@@ -100,6 +115,7 @@ controls:
   - cme_805
   - cme_806
   - cme_807
+  - cme_808
   - cme_901
   - cme_902
   - cme_903
@@ -119,3 +135,8 @@ controls:
   - cme_917
   - cme_918
   - cme_919
+  - cme_920
+  - cme_921
+  - cme_923
+  - cme_924
+  - cme_925

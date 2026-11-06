@@ -1,14 +1,65 @@
 ---
 # CME-1202: Automated Backup with Integrity Verification
-# Verification method: Verify backup schedule and last successful restore test
-# No machine-executable verification commands defined.
+# Verification: Verify backup schedule is active, recent backups exist, and integrity verification is configured
 
+- name: "CME-1202 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1202_skip | default(false)
 
-- name: "CME-1202 | No automated verification available"
-  ansible.builtin.debug:
-    msg: "Manual verification required: Verify backup schedule and last successful restore test"
+- name: "CME-1202 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "systemctl list-timers --all 2>/dev/null | grep -c -i backup"
+  register: cme_1202_verify_0
   changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-1202 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1202_verify_0.stdout is search('>=1 [(]backup timer active[)]')"
+    fail_msg: "CME-1202 FAILED — expected '>=1 (backup timer active)'"
+    success_msg: "CME-1202 PASSED — Automated Backup with Integrity Verification"
+  ignore_errors: true
+  register: cme_1202_assert_0
+  when: ansible_os_family != 'Windows' and cme_1202_verify_0 is not skipped
+
+- name: "CME-1202 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "find <backup_path> -maxdepth 1 -name '*.tar*' -o -name '*.sql*' -o -name '*.dump' | xargs ls -lt 2>/dev/null | head -1"
+  register: cme_1202_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-1202 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1202_verify_1.stdout is search('Most recent backup less than 24 hours old')"
+    fail_msg: "CME-1202 FAILED — expected 'Most recent backup less than 24 hours old'"
+    success_msg: "CME-1202 PASSED — Automated Backup with Integrity Verification"
+  ignore_errors: true
+  register: cme_1202_assert_1
+  when: ansible_os_family != 'Windows' and cme_1202_verify_1 is not skipped
+
+- name: "CME-1202 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -rl 'sha256sum\\|checksum\\|integrity' /etc/cron.d/ /etc/systemd/system/ 2>/dev/null | wc -l"
+  register: cme_1202_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-1202 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1202_verify_2.stdout is search('>=1 [(]integrity verification configured in backup jobs[)]')"
+    fail_msg: "CME-1202 FAILED — expected '>=1 (integrity verification configured in backup jobs)'"
+    success_msg: "CME-1202 PASSED — Automated Backup with Integrity Verification"
+  ignore_errors: true
+  register: cme_1202_assert_2
+  when: ansible_os_family != 'Windows' and cme_1202_verify_2 is not skipped
 
 - name: "CME-1202 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1202', 'control_name': 'Automated Backup with Integrity Verification', 'tactic': 'Restore', 'category': 'Recovery Controls', 'control_layer': 'Data', 'confidence': 'Medium', 'status': 'skipped', 'detail': 'No automated verification'}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1202', 'control_name': 'Automated Backup with Integrity Verification', 'tactic': 'Restore', 'category': 'Recovery Controls', 'control_layer': 'Data', 'confidence': 'Medium', 'status': ((((cme_1202_assert_0 is not defined or cme_1202_assert_0 is not failed) and (cme_1202_assert_1 is not defined or cme_1202_assert_1 is not failed) and (cme_1202_assert_2 is not defined or cme_1202_assert_2 is not failed)) and (cme_1202_assert_0 is defined or cme_1202_assert_1 is defined or cme_1202_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1202_assert_0 is defined and cme_1202_assert_0 is failed) | ternary(cme_1202_assert_0.msg | default(''), '')), ((cme_1202_assert_1 is defined and cme_1202_assert_1 is failed) | ternary(cme_1202_assert_1.msg | default(''), '')), ((cme_1202_assert_2 is defined and cme_1202_assert_2 is failed) | ternary(cme_1202_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

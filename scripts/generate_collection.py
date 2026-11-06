@@ -26,6 +26,7 @@ else:
 
 ENTRIES_DIR = CME_DATA_ROOT / "entries"
 CATEGORIES_PATH = CME_DATA_ROOT / "categories.json"
+FUNCTIONS_PATH = CME_DATA_ROOT / "functions.json"
 
 VERIFY_ONLY_CATEGORIES = frozenset([
     "network-isolation",
@@ -48,11 +49,46 @@ PLATFORM_MAP = {
 }
 
 
+def load_functions() -> dict[str, dict]:
+    if not FUNCTIONS_PATH.is_file():
+        return {}
+    with open(FUNCTIONS_PATH) as f:
+        data = json.load(f)
+    if isinstance(data, dict):
+        return data
+    if isinstance(data, list):
+        return {item["function_id"]: item for item in data if "function_id" in item}
+    raise TypeError(f"Unexpected functions.json type: {type(data).__name__}")
+
+
+def hydrate_entry(entry: dict, functions: dict[str, dict]) -> dict:
+    """Fill fields that upstream inherits from function_id."""
+    hydrated = dict(entry)
+    function_id = hydrated.get("function_id")
+    function = functions.get(function_id, {}) if function_id else {}
+
+    if not hydrated.get("control_layer"):
+        inherited_layer = function.get("control_layer")
+        if inherited_layer:
+            hydrated["control_layer"] = inherited_layer
+        else:
+            hydrated["control_layer"] = "Unknown"
+
+    if not hydrated.get("category_id") and function.get("category_id"):
+        hydrated["category_id"] = function["category_id"]
+
+    if not hydrated.get("category") and function.get("name"):
+        hydrated["category"] = function["name"]
+
+    return hydrated
+
+
 def load_entries() -> list[dict]:
+    functions = load_functions()
     entries = []
     for path in sorted(ENTRIES_DIR.glob("CME-*.json")):
         with open(path) as f:
-            entries.append(json.load(f))
+            entries.append(hydrate_entry(json.load(f), functions))
     return entries
 
 
@@ -185,7 +221,7 @@ def _record_result_task(entry: dict, status_expr: str, detail_expr: str) -> str:
     control = _escape_yaml(entry["control_name"]).replace("'", "\\'")
     tactic = entry["tactic"]
     category = entry["category"].replace("'", "\\'")
-    layer = entry["control_layer"]
+    layer = entry.get("control_layer", "Unknown")
     confidence = entry.get("confidence", "Medium")
 
     result_dict = (
@@ -652,7 +688,7 @@ def generate_vars(entry: dict) -> str:
         "cme_tactic": entry["tactic"],
         "cme_category": entry["category"],
         "cme_category_id": entry.get("category_id", ""),
-        "cme_control_layer": entry["control_layer"],
+        "cme_control_layer": entry.get("control_layer", "Unknown"),
         "cme_confidence": entry.get("confidence", "Medium"),
         "cme_cvss_vector_impacts": entry.get("cvss_vector_impacts", []),
         "cme_cwe_relationships": entry.get("cwe_relationships", []),

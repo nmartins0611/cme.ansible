@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1011"
+cme_control_name: "Kubernetes API Server Audit Policy"
+cme_tactic: "Detect"
+cme_category: "Runtime Detection"
+cme_category_id: "runtime-detection"
+cme_control_layer: "Application"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Attacker actions within the cluster are logged and can trigger alerts, increasing detection risk; maintaining stealth requires evading audit policy coverage, which adds significant complexity to the attack chain"}]
+cme_cwe_relationships: ["CWE-778", "CWE-223"]
+cme_platforms: ["Kubernetes 1.25+", "OpenShift 4.12+"]

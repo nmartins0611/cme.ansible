@@ -6,6 +6,6 @@ cme_category: "Cryptographic Controls"
 cme_category_id: "cryptographic-controls"
 cme_control_layer: "Application"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Weak cipher downgrade attacks are impossible; only strong algorithms available"}]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Without the FUTURE policy, system libraries offer weak protocols and ciphers (TLS 1.0, CBC mode, RC4, SHA-1) that enable well-tooled downgrade attacks: POODLE forces TLS 1.0 fallback, FREAK/Logjam force export-grade key exchange, and padding oracles exploit CBC mode \u2014 all with public exploit tools and low complexity. With FUTURE policy active, weak primitives are removed from the library's supported set entirely \u2014 the server cannot negotiate down to a vulnerable configuration because the weak options do not exist in memory. This is enforced at the crypto library level before application code runs, making it deterministic rather than configuration-dependent"}]
 cme_cwe_relationships: ["CWE-327", "CWE-326", "CWE-757"]
-cme_platforms: ["RHEL 9", "RHEL 8", "Fedora", "CentOS Stream"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora", "CentOS Stream"]

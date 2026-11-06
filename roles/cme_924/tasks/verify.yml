@@ -1,0 +1,65 @@
+---
+# CME-924: Arbitrary Code Guard (ACG)
+# Verification: Check ACG mitigation status for process or system-wide
+
+- name: "CME-924 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_924_skip | default(false)
+
+- name: "CME-924 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ProcessMitigation -Name <process>.exe | Select-Object -ExpandProperty ACG | Select-Object -ExpandProperty Enable"
+  register: cme_924_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-924 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_924_verify_0.stdout is search('ON')"
+    fail_msg: "CME-924 FAILED — expected 'ON'"
+    success_msg: "CME-924 PASSED — Arbitrary Code Guard (ACG)"
+  ignore_errors: true
+  register: cme_924_assert_0
+  when: ansible_os_family == 'Windows' and cme_924_verify_0 is not skipped
+
+- name: "CME-924 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ProcessMitigation -System | Select-Object -ExpandProperty ACG | Select-Object -ExpandProperty Enable"
+  register: cme_924_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-924 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_924_verify_1.stdout is search('ON [(]for system-wide enforcement[)]')"
+    fail_msg: "CME-924 FAILED — expected 'ON (for system-wide enforcement)'"
+    success_msg: "CME-924 PASSED — Arbitrary Code Guard (ACG)"
+  ignore_errors: true
+  register: cme_924_assert_1
+  when: ansible_os_family == 'Windows' and cme_924_verify_1 is not skipped
+
+- name: "CME-924 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel' -Name MitigationOptions | Select-Object -ExpandProperty MitigationOptions"
+  register: cme_924_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-924 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_924_verify_2.stdout is search('ACG enabled in bitmask')"
+    fail_msg: "CME-924 FAILED — expected 'ACG enabled in bitmask'"
+    success_msg: "CME-924 PASSED — Arbitrary Code Guard (ACG)"
+  ignore_errors: true
+  register: cme_924_assert_2
+  when: ansible_os_family == 'Windows' and cme_924_verify_2 is not skipped
+
+- name: "CME-924 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-924', 'control_name': 'Arbitrary Code Guard (ACG)', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_924_assert_0 is not defined or cme_924_assert_0 is not failed) and (cme_924_assert_1 is not defined or cme_924_assert_1 is not failed) and (cme_924_assert_2 is not defined or cme_924_assert_2 is not failed)) and (cme_924_assert_0 is defined or cme_924_assert_1 is defined or cme_924_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_924_assert_0 is defined and cme_924_assert_0 is failed) | ternary(cme_924_assert_0.msg | default(''), '')), ((cme_924_assert_1 is defined and cme_924_assert_1 is failed) | ternary(cme_924_assert_1.msg | default(''), '')), ((cme_924_assert_2 is defined and cme_924_assert_2 is failed) | ternary(cme_924_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

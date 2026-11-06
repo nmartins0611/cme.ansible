@@ -1,14 +1,64 @@
 ---
 # CME-1203: Disaster Recovery / Multi-Region Failover
-# Verification method: Verify failover configuration and last failover test
-# No machine-executable verification commands defined.
+# Verification: Verify replication is active and failover has been tested within the last 90 days
 
+- name: "CME-1203 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1203_skip | default(false)
 
-- name: "CME-1203 | No automated verification available"
-  ansible.builtin.debug:
-    msg: "Manual verification required: Verify failover configuration and last failover test"
+- name: "CME-1203 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "psql -c \"SELECT state FROM pg_stat_replication\" 2>/dev/null | grep -c 'streaming'"
+  register: cme_1203_verify_0
   changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-1203 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1203_verify_0.stdout is search('>=1 [(]database replication active[)]')"
+    fail_msg: "CME-1203 FAILED — expected '>=1 (database replication active)'"
+    success_msg: "CME-1203 PASSED — Disaster Recovery / Multi-Region Failover"
+  ignore_errors: true
+  register: cme_1203_assert_0
+  when: ansible_os_family != 'Windows' and cme_1203_verify_0 is not skipped
+
+- name: "CME-1203 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get endpoints <failover-service> -o jsonpath='{.subsets[*].addresses[*].ip}' 2>/dev/null | wc -w"
+  register: cme_1203_verify_1
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-1203 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1203_verify_1.stdout is search('>=2 [(]multiple endpoints behind failover service[)]')"
+    fail_msg: "CME-1203 FAILED — expected '>=2 (multiple endpoints behind failover service)'"
+    success_msg: "CME-1203 PASSED — Disaster Recovery / Multi-Region Failover"
+  ignore_errors: true
+  register: cme_1203_assert_1
+  when: cme_kubernetes_host | default(false) and cme_1203_verify_1 is not skipped
+
+- name: "CME-1203 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "test -f <dr_test_log> && find <dr_test_log> -mtime -90 -print | wc -l"
+  register: cme_1203_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1203 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1203_verify_2.stdout is search('1 [(]DR test performed within last 90 days[)]')"
+    fail_msg: "CME-1203 FAILED — expected '1 (DR test performed within last 90 days)'"
+    success_msg: "CME-1203 PASSED — Disaster Recovery / Multi-Region Failover"
+  ignore_errors: true
+  register: cme_1203_assert_2
+  when: cme_1203_verify_2 is not skipped
 
 - name: "CME-1203 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1203', 'control_name': 'Disaster Recovery / Multi-Region Failover', 'tactic': 'Restore', 'category': 'Recovery Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': 'skipped', 'detail': 'No automated verification'}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1203', 'control_name': 'Disaster Recovery / Multi-Region Failover', 'tactic': 'Restore', 'category': 'Recovery Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_1203_assert_0 is not defined or cme_1203_assert_0 is not failed) and (cme_1203_assert_1 is not defined or cme_1203_assert_1 is not failed) and (cme_1203_assert_2 is not defined or cme_1203_assert_2 is not failed)) and (cme_1203_assert_0 is defined or cme_1203_assert_1 is defined or cme_1203_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1203_assert_0 is defined and cme_1203_assert_0 is failed) | ternary(cme_1203_assert_0.msg | default(''), '')), ((cme_1203_assert_1 is defined and cme_1203_assert_1 is failed) | ternary(cme_1203_assert_1.msg | default(''), '')), ((cme_1203_assert_2 is defined and cme_1203_assert_2 is failed) | ternary(cme_1203_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

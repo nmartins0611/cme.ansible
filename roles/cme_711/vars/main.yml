@@ -1,0 +1,11 @@
+---
+cme_id: "CME-711"
+cme_control_name: "Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)"
+cme_tactic: "Harden"
+cme_category: "Container Isolation"
+cme_category_id: "container-isolation"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Attacker must bypass the policy engine to deploy a malicious or privileged workload; simply having API access is insufficient without a policy-compliant manifest \u2014 the attacker must find a policy gap, exempt namespace, or webhook bypass"}]
+cme_cwe_relationships: ["CWE-269", "CWE-284", "CWE-250"]
+cme_platforms: ["Kubernetes 1.25+", "OpenShift 4.12+"]

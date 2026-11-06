@@ -2,8 +2,11 @@
 # CME-506: Landlock LSM (Filesystem Sandboxing)
 # Verification: Check if process has active Landlock restrictions
 
+- name: "CME-506 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_506_skip | default(false)
 
-- name: "CME-506 | Run verification command"
+- name: "CME-506 | Run verification command (linux)"
   ansible.builtin.shell:
     cmd: "grep Landlock /proc/self/status"
   register: cme_506_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family != 'Windows'
 
-- name: "CME-506 | Assert control is active"
+- name: "CME-506 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
       - "cme_506_verify_0.stdout is search('Landlock')"
@@ -21,6 +24,42 @@
   register: cme_506_assert_0
   when: ansible_os_family != 'Windows' and cme_506_verify_0 is not skipped
 
+- name: "CME-506 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "cat /sys/kernel/security/lsm | grep -c landlock"
+  register: cme_506_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-506 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_506_verify_1.stdout | trim == '1'"
+    fail_msg: "CME-506 FAILED — expected '1'"
+    success_msg: "CME-506 PASSED — Landlock LSM (Filesystem Sandboxing)"
+  ignore_errors: true
+  register: cme_506_assert_1
+  when: ansible_os_family != 'Windows' and cme_506_verify_1 is not skipped
+
+- name: "CME-506 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "test -d /sys/kernel/security/landlock && echo 'available'"
+  register: cme_506_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-506 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_506_verify_2.stdout is search('available')"
+    fail_msg: "CME-506 FAILED — expected 'available'"
+    success_msg: "CME-506 PASSED — Landlock LSM (Filesystem Sandboxing)"
+  ignore_errors: true
+  register: cme_506_assert_2
+  when: ansible_os_family != 'Windows' and cme_506_verify_2 is not skipped
+
 - name: "CME-506 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-506', 'control_name': 'Landlock LSM (Filesystem Sandboxing)', 'tactic': 'Isolate', 'category': 'Filesystem Hardening', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((cme_506_assert_0 is defined and cme_506_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_506_assert_0 is defined) | ternary(cme_506_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-506', 'control_name': 'Landlock LSM (Filesystem Sandboxing)', 'tactic': 'Isolate', 'category': 'Filesystem Hardening', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_506_assert_0 is not defined or cme_506_assert_0 is not failed) and (cme_506_assert_1 is not defined or cme_506_assert_1 is not failed) and (cme_506_assert_2 is not defined or cme_506_assert_2 is not failed)) and (cme_506_assert_0 is defined or cme_506_assert_1 is defined or cme_506_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_506_assert_0 is defined and cme_506_assert_0 is failed) | ternary(cme_506_assert_0.msg | default(''), '')), ((cme_506_assert_1 is defined and cme_506_assert_1 is failed) | ternary(cme_506_assert_1.msg | default(''), '')), ((cme_506_assert_2 is defined and cme_506_assert_2 is failed) | ternary(cme_506_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

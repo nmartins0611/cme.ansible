@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-119: Compiler Integer Overflow and Conversion Safety (-ftrapv / UBSan Integer)
+
+# Set to true to skip this control
+cme_119_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_119_custom_remediation: false
+

@@ -38,7 +38,7 @@ This guide is the practitioner companion to [README-CME-Compliance.md](README-CM
 
 | Collection | Constraint | Used for |
 |------------|------------|----------|
-| `cme.controls` | this repo, version 1.0.0 | 118 roles, `cme_query`, `cme_score`, `cme_cve_lookup`, profiles, playbooks |
+| `cme.controls` | this repo, version 1.1.0 | 139 roles, `cme_query`, `cme_score`, `cme_cve_lookup`, profiles, playbooks |
 | `ansible.posix` | `>=1.5.0` | `sysctl`, `selinux` |
 | `community.general` | `>=7.0.0` | general modules used by generated roles |
 | `ansible.controller` | ships with AAP 2.5 | `configure_controller.yml` only |
@@ -144,10 +144,10 @@ Set these as extra vars, survey answers, or group vars. Defaults below are the v
 
 | `cme_profile` | File | Controls |
 |---------------|------|----------|
-| `minimal` | `profiles/minimal.yml` | 25 |
-| `rhel9_baseline` | `profiles/rhel9_baseline.yml` | 55 |
-| `container_host` | `profiles/container_host.yml` | 16 |
-| `full` | `profiles/full.yml` | 118 |
+| `minimal` | `profiles/minimal.yml` | 27 |
+| `rhel9_baseline` | `profiles/rhel9_baseline.yml` | 63 |
+| `container_host` | `profiles/container_host.yml` | 21 |
+| `full` | `profiles/full.yml` | 139 |
 
 Controller job templates for Verify, Remediate, Report, and the workflow set `cme_profile: rhel9_baseline` in template extra vars. Launch-time extra vars and survey variables replace that value.
 
@@ -475,7 +475,7 @@ Notification template `CME Compliance Webhook` (type webhook, HTTP POST, `Conten
 
 Run Verify before any remediate job. Remediation changes host state. Verification and CVE recommendation do not.
 
-Duration scales with control count and SSH latency. The `minimal` profile runs 25 controls, `rhel9_baseline` runs 55, and `full` runs 118. Each control is one or more commands. A single lab host on `minimal` is typically a few minutes. `rhel9_baseline` remediation is longer when packages are installed or SELinux must relabel. Plan a maintenance window for Remediate, CVE Response, and the workflow's remediate node. Some controls (FIPS, dm-verity, Secure Boot, LUKS) only print a site-specific message and then verify; they do not finish configuration by themselves.
+Duration scales with control count and SSH latency. The `minimal` profile runs 27 controls, `rhel9_baseline` runs 63, and `full` runs 139. Each control is one or more commands. A single lab host on `minimal` is typically a few minutes. `rhel9_baseline` remediation is longer when packages are installed or SELinux must relabel. Plan a maintenance window for Remediate, CVE Response, and the workflow's remediate node. Some controls (FIPS, dm-verity, Secure Boot, LUKS) only print a site-specific message and then verify; they do not finish configuration by themselves.
 
 ### CLI
 

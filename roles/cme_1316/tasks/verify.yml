@@ -2,6 +2,9 @@
 # CME-1316: Algorithmic Complexity Safeguards (Pattern/Regex Execution Limits)
 # Verification: Verify that the application uses linear-time regex engines or enforces execution budgets on pattern operations. Check for RE2 bindings, regex timeout configuration, recursion depth limits, and that user-controlled input is never compiled directly into regex patterns without escaping.
 
+- name: "CME-1316 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1316_skip | default(false)
 
 - name: "CME-1316 | Run verification command (any)"
   ansible.builtin.shell:
@@ -57,7 +60,7 @@
 
 - name: "CME-1316 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'RegexOptions\\.NonBacktracking\\|RegexOptions\\.MatchTimeout\\|Regex\\.IsMatch.*TimeSpan' <app_source>/ | head -10"
+    cmd: "grep -rn 'RegexOptions\\.NonBacktracking\\|MatchTimeout\\|Regex\\.IsMatch.*TimeSpan\\|Pattern\\.compile.*CANON_EQ\\|re2j\\.Pattern\\|regex\\.timeout\\|re\\.set_timeout' <app_source>/ | head -10"
   register: cme_1316_verify_3
   changed_when: false
   failed_when: false
@@ -65,8 +68,8 @@
 - name: "CME-1316 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1316_verify_3.stdout is search('Regex operations use NonBacktracking mode [(].NET 7+[)] or explicit MatchTimeout')"
-    fail_msg: "CME-1316 FAILED — expected 'Regex operations use NonBacktracking mode (.NET 7+) or explicit MatchTimeout'"
+      - "cme_1316_verify_3.stdout is search('Regex operations use NonBacktracking mode, explicit timeout, or safe engine bindings')"
+    fail_msg: "CME-1316 FAILED — expected 'Regex operations use NonBacktracking mode, explicit timeout, or safe engine bindings'"
     success_msg: "CME-1316 PASSED — Algorithmic Complexity Safeguards (Pattern/Regex Execution Limits)"
   ignore_errors: true
   register: cme_1316_assert_3
@@ -74,7 +77,7 @@
 
 - name: "CME-1316 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'new RegExp(\\|RegExp(.*\\buser\\|RegExp(.*\\breq\\.' <app_source>/ | head -10"
+    cmd: "grep -rn 'new RegExp(.*req\\.\\|new RegExp(.*user\\|re\\.compile(.*request\\|re\\.compile(.*input\\|re\\.compile(.*user\\|Pattern\\.compile(.*request\\|Pattern\\.compile(.*getParameter' <app_source>/ | head -10"
   register: cme_1316_verify_4
   changed_when: false
   failed_when: false
@@ -82,13 +85,30 @@
 - name: "CME-1316 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1316_verify_4.stdout is search('No instances of user-controlled input compiled into RegExp without escaping')"
-    fail_msg: "CME-1316 FAILED — expected 'No instances of user-controlled input compiled into RegExp without escaping'"
+      - "cme_1316_verify_4.stdout is search('Zero matches — user-controlled input must not be compiled into regex without escaping or literal-match API')"
+    fail_msg: "CME-1316 FAILED — expected 'Zero matches — user-controlled input must not be compiled into regex without escaping or literal-match API'"
     success_msg: "CME-1316 PASSED — Algorithmic Complexity Safeguards (Pattern/Regex Execution Limits)"
   ignore_errors: true
   register: cme_1316_assert_4
   when: cme_1316_verify_4 is not skipped
 
+- name: "CME-1316 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'require.*re2\\|import re2\\|from google.re2\\|from google import re2\\|import com.google.re2j\\|regex::Regex' <app_source>/"
+  register: cme_1316_verify_5
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1316 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1316_verify_5.stdout is search('Application imports safe regex engine [(]RE2, re2j, Rust regex[)] instead of or alongside the default backtracking engine')"
+    fail_msg: "CME-1316 FAILED — expected 'Application imports safe regex engine (RE2, re2j, Rust regex) instead of or alongside the default backtracking engine'"
+    success_msg: "CME-1316 PASSED — Algorithmic Complexity Safeguards (Pattern/Regex Execution Limits)"
+  ignore_errors: true
+  register: cme_1316_assert_5
+  when: cme_1316_verify_5 is not skipped
+
 - name: "CME-1316 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1316', 'control_name': 'Algorithmic Complexity Safeguards (Pattern/Regex Execution Limits)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1316_assert_0 is not defined or cme_1316_assert_0 is not failed) and (cme_1316_assert_1 is not defined or cme_1316_assert_1 is not failed) and (cme_1316_assert_2 is not defined or cme_1316_assert_2 is not failed) and (cme_1316_assert_3 is not defined or cme_1316_assert_3 is not failed) and (cme_1316_assert_4 is not defined or cme_1316_assert_4 is not failed)) and (cme_1316_assert_0 is defined or cme_1316_assert_1 is defined or cme_1316_assert_2 is defined or cme_1316_assert_3 is defined or cme_1316_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1316_assert_0 is defined and cme_1316_assert_0 is failed) | ternary(cme_1316_assert_0.msg | default(''), '')), ((cme_1316_assert_1 is defined and cme_1316_assert_1 is failed) | ternary(cme_1316_assert_1.msg | default(''), '')), ((cme_1316_assert_2 is defined and cme_1316_assert_2 is failed) | ternary(cme_1316_assert_2.msg | default(''), '')), ((cme_1316_assert_3 is defined and cme_1316_assert_3 is failed) | ternary(cme_1316_assert_3.msg | default(''), '')), ((cme_1316_assert_4 is defined and cme_1316_assert_4 is failed) | ternary(cme_1316_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1316', 'control_name': 'Algorithmic Complexity Safeguards (Pattern/Regex Execution Limits)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1316_assert_0 is not defined or cme_1316_assert_0 is not failed) and (cme_1316_assert_1 is not defined or cme_1316_assert_1 is not failed) and (cme_1316_assert_2 is not defined or cme_1316_assert_2 is not failed) and (cme_1316_assert_3 is not defined or cme_1316_assert_3 is not failed) and (cme_1316_assert_4 is not defined or cme_1316_assert_4 is not failed) and (cme_1316_assert_5 is not defined or cme_1316_assert_5 is not failed)) and (cme_1316_assert_0 is defined or cme_1316_assert_1 is defined or cme_1316_assert_2 is defined or cme_1316_assert_3 is defined or cme_1316_assert_4 is defined or cme_1316_assert_5 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1316_assert_0 is defined and cme_1316_assert_0 is failed) | ternary(cme_1316_assert_0.msg | default(''), '')), ((cme_1316_assert_1 is defined and cme_1316_assert_1 is failed) | ternary(cme_1316_assert_1.msg | default(''), '')), ((cme_1316_assert_2 is defined and cme_1316_assert_2 is failed) | ternary(cme_1316_assert_2.msg | default(''), '')), ((cme_1316_assert_3 is defined and cme_1316_assert_3 is failed) | ternary(cme_1316_assert_3.msg | default(''), '')), ((cme_1316_assert_4 is defined and cme_1316_assert_4 is failed) | ternary(cme_1316_assert_4.msg | default(''), '')), ((cme_1316_assert_5 is defined and cme_1316_assert_5 is failed) | ternary(cme_1316_assert_5.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

@@ -1,11 +1,14 @@
 ---
 # CME-806: Kerberos Authentication (GSSAPI)
-# Verification: Check Kerberos authentication is configured
+# Verification: Verify Kerberos authentication is configured and enforced via keytab, GSSAPI, and domain enrollment
 
+- name: "CME-806 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_806_skip | default(false)
 
 - name: "CME-806 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "klist -k /etc/krb5.keytab 2>/dev/null | head -3"
+    cmd: "klist -k /etc/krb5.keytab 2>/dev/null | grep -c 'host/'"
   register: cme_806_verify_0
   changed_when: false
   failed_when: false
@@ -14,8 +17,8 @@
 - name: "CME-806 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_806_verify_0.stdout is search('keytab entries')"
-    fail_msg: "CME-806 FAILED — expected 'keytab entries'"
+      - "cme_806_verify_0.stdout is search('>=1')"
+    fail_msg: "CME-806 FAILED — expected '>=1'"
     success_msg: "CME-806 PASSED — Kerberos Authentication (GSSAPI)"
   ignore_errors: true
   register: cme_806_assert_0
@@ -39,6 +42,42 @@
   register: cme_806_assert_1
   when: ansible_os_family != 'Windows' and cme_806_verify_1 is not skipped
 
+- name: "CME-806 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "test -f /etc/krb5.conf && grep -c 'default_realm' /etc/krb5.conf"
+  register: cme_806_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-806 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_806_verify_2.stdout is search('>=1')"
+    fail_msg: "CME-806 FAILED — expected '>=1'"
+    success_msg: "CME-806 PASSED — Kerberos Authentication (GSSAPI)"
+  ignore_errors: true
+  register: cme_806_assert_2
+  when: ansible_os_family != 'Windows' and cme_806_verify_2 is not skipped
+
+- name: "CME-806 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "nltest /dsgetdc: 2>$null | Select-String 'DC:'"
+  register: cme_806_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-806 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_806_verify_3.stdout is search('DC:')"
+    fail_msg: "CME-806 FAILED — expected 'DC:'"
+    success_msg: "CME-806 PASSED — Kerberos Authentication (GSSAPI)"
+  ignore_errors: true
+  register: cme_806_assert_3
+  when: ansible_os_family == 'Windows' and cme_806_verify_3 is not skipped
+
 - name: "CME-806 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-806', 'control_name': 'Kerberos Authentication (GSSAPI)', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'High', 'status': ((((cme_806_assert_0 is not defined or cme_806_assert_0 is not failed) and (cme_806_assert_1 is not defined or cme_806_assert_1 is not failed)) and (cme_806_assert_0 is defined or cme_806_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_806_assert_0 is defined and cme_806_assert_0 is failed) | ternary(cme_806_assert_0.msg | default(''), '')), ((cme_806_assert_1 is defined and cme_806_assert_1 is failed) | ternary(cme_806_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-806', 'control_name': 'Kerberos Authentication (GSSAPI)', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'High', 'status': ((((cme_806_assert_0 is not defined or cme_806_assert_0 is not failed) and (cme_806_assert_1 is not defined or cme_806_assert_1 is not failed) and (cme_806_assert_2 is not defined or cme_806_assert_2 is not failed) and (cme_806_assert_3 is not defined or cme_806_assert_3 is not failed)) and (cme_806_assert_0 is defined or cme_806_assert_1 is defined or cme_806_assert_2 is defined or cme_806_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_806_assert_0 is defined and cme_806_assert_0 is failed) | ternary(cme_806_assert_0.msg | default(''), '')), ((cme_806_assert_1 is defined and cme_806_assert_1 is failed) | ternary(cme_806_assert_1.msg | default(''), '')), ((cme_806_assert_2 is defined and cme_806_assert_2 is failed) | ternary(cme_806_assert_2.msg | default(''), '')), ((cme_806_assert_3 is defined and cme_806_assert_3 is failed) | ternary(cme_806_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

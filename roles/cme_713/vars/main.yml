@@ -1,0 +1,11 @@
+---
+cme_id: "CME-713"
+cme_control_name: "Read-Only Root Filesystem Enforcement"
+cme_tactic: "Harden"
+cme_category: "Container Isolation"
+cme_category_id: "container-isolation"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "I", "from": "H", "to": "L", "rationale": "Runtime filesystem modification is blocked; attacker cannot persist malicious artifacts, modify binaries, or plant webshells on the root filesystem"}, {"metric": "AC", "from": "L", "to": "H", "rationale": "Root filesystem modification is blocked; exploitation chain requires identifying a writable volume mount (tmpfs, emptyDir, PVC) to stage payloads \u2014 complexity increase is strongest when writable mounts are minimized to essential paths only"}]
+cme_cwe_relationships: ["CWE-269", "CWE-94", "CWE-506"]
+cme_platforms: ["Kubernetes 1.25+", "OpenShift 4.12+", "Podman", "Docker"]

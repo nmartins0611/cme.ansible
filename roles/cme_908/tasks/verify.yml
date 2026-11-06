@@ -2,10 +2,13 @@
 # CME-908: Object-Level Authorization Checks (IDOR Prevention)
 # Verification: Inspect application source for object-level ownership checks; test that authenticated users cannot access resources belonging to other users by manipulating object identifiers
 
+- name: "CME-908 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_908_skip | default(false)
 
 - name: "CME-908 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'owner_id.*==.*current_user\\|belongs_to.*user\\|authorize_resource\\|object_permission\\|get_object_or_403\\|filter.*user=' <app_source>/"
+    cmd: "grep -rn 'owner_id.*==.*current_user\\|belongs_to.*user\\|authorize_resource\\|object_permission\\|get_object_or_403\\|filter.*user=\\|@PostAuthorize\\|hasPermission' <app_source>/"
   register: cme_908_verify_0
   changed_when: false
   failed_when: false
@@ -13,8 +16,8 @@
 - name: "CME-908 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_908_verify_0.stdout is search('Per-object ownership or permission checks present in data access handlers')"
-    fail_msg: "CME-908 FAILED — expected 'Per-object ownership or permission checks present in data access handlers'"
+      - "cme_908_verify_0.stdout is search('Non-empty output — object ownership checks found in data access handlers')"
+    fail_msg: "CME-908 FAILED — expected 'Non-empty output — object ownership checks found in data access handlers'"
     success_msg: "CME-908 PASSED — Object-Level Authorization Checks (IDOR Prevention)"
   ignore_errors: true
   register: cme_908_assert_0

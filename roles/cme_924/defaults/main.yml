@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-924: Arbitrary Code Guard (ACG)
+
+# Set to true to skip this control
+cme_924_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_924_custom_remediation: false
+

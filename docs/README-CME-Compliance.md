@@ -43,7 +43,7 @@ This guide demonstrates how to automate the **full vulnerability response lifecy
 
 ## Background
 
-**Common Mitigation Enumeration (CME)** is a taxonomy of 118 defensive security controls -- kernel hardening, mandatory access control, cryptographic policies, network isolation, audit pipelines, and more -- each catalogued with the CVSS vector metrics it attenuates, the CWE weaknesses it mitigates, and machine-verifiable commands to confirm whether the control is active on a host.
+**Common Mitigation Enumeration (CME)** is a taxonomy of 139 defensive security controls -- kernel hardening, mandatory access control, cryptographic policies, network isolation, audit pipelines, and more -- each catalogued with the CVSS vector metrics it attenuates, the CWE weaknesses it mitigates, and machine-verifiable commands to confirm whether the control is active on a host.
 
 Traditional vulnerability management focuses on patching: find the CVE, apply the vendor fix, close the ticket. But patching alone ignores the layered defences that are already reducing exploitability. A host with ASLR, SELinux enforcing, kernel lockdown, and signed package enforcement is materially harder to exploit than a freshly installed system -- yet no standard tooling quantifies that difference or automates the verification.
 
@@ -62,14 +62,14 @@ What makes up the solution?
 - <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e1.png" width="20" style="vertical-align:text-bottom;"> **CME Taxonomy and MCP Server** for defensive control knowledge, CVE-to-control mapping, and CVSS attenuation scoring <a target="_blank" href="https://github.com/nmartins0611/cme">[Link]</a>
 - <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f501.png" width="20" style="vertical-align:text-bottom;"> **Ansible Automation Platform (AAP)** for orchestration, governance, approval gates, and RBAC <a target="_blank" href="https://www.redhat.com/en/technologies/management/ansible">[Link]</a>
 - <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e1.png" width="20" style="vertical-align:text-bottom;"> **Event-Driven Ansible (EDA)** for triggering CVE response workflows from scanner webhooks <a target="_blank" href="https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible">[Link]</a>
-- <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e6.png" width="20" style="vertical-align:text-bottom;"> **cme.controls Ansible Collection** for 118 compliance-as-code roles with verify and remediate capabilities <a target="_blank" href="https://github.com/nmartins0611/cme.ansible">[Link]</a>
+- <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e6.png" width="20" style="vertical-align:text-bottom;"> **cme.controls Ansible Collection** for 139 compliance-as-code roles with verify and remediate capabilities <a target="_blank" href="https://github.com/nmartins0611/cme.ansible">[Link]</a>
 
 ### Who Benefits
 
 | Persona | Challenge | What They Gain |
 |---------|-----------|---------------|
 | <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e0.png" width="20" style="vertical-align:text-bottom;"> **Security Operations Engineer** | Manually mapping CVEs to relevant defensive controls, SSH-ing into hosts to check posture, and assembling evidence with no standard format -- triage takes hours per CVE | `cme_query` maps CVE to controls in seconds; `verify.yml` audits the entire fleet without changes; HTML/PDF reports provide auditable evidence |
-| <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f5fa.png" width="20" style="vertical-align:text-bottom;"> **Automation Architect** | No standard way to express security controls as code; compliance checks are one-off scripts with no reusable structure | 118 idempotent roles with consistent verify/remediate patterns, profile-driven execution, and CaC for controller setup |
+| <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f5fa.png" width="20" style="vertical-align:text-bottom;"> **Automation Architect** | No standard way to express security controls as code; compliance checks are one-off scripts with no reusable structure | 139 idempotent roles with consistent verify/remediate patterns, profile-driven execution, and CaC for controller setup |
 | <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4bc.png" width="20" style="vertical-align:text-bottom;"> **CISO / Security Director** | Cannot quantify how existing defences reduce CVE risk; reports show pass/fail counts but not residual exposure | CVSS attenuation scoring shows the exact before/after risk reduction (e.g. 9.8 Critical to 4.2 Medium) with per-metric attribution |
 | <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4ca.png" width="20" style="vertical-align:text-bottom;"> **Compliance Officer** | Assembling audit evidence manually -- copying terminal output, correlating controls to frameworks | Timestamped HTML reports with control-level pass/fail, CVSS vector modifications, and tactic categorisation |
 
@@ -87,7 +87,7 @@ What makes up the solution?
 |-----------|------|---------|
 | <a target="_blank" href="https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/">ansible.posix</a> | Certified | `sysctl`, `selinux` for kernel hardening and MAC enforcement |
 | <a target="_blank" href="https://console.redhat.com/ansible/automation-hub/repo/published/ansible/controller/">ansible.controller</a> | Certified | Controller configuration-as-code: organisations, job templates, workflows, credentials |
-| cme.controls | Custom | 118 CME roles (verify + remediate), `cme_score` and `cme_query` modules, filter plugins, profiles |
+| cme.controls | Custom | 139 CME roles (verify + remediate), `cme_score` and `cme_query` modules, filter plugins, profiles |
 
 ### External Systems
 
@@ -103,7 +103,7 @@ What makes up the solution?
 
 ## CVE Response Workflow
 
-The workflow begins when a vulnerability scanner detects a CVE and fires a webhook to Event-Driven Ansible. EDA evaluates the event against a rulebook and launches the `cve_response.yml` playbook on Automation Controller, passing the CVE ID, CVSS vector string, and CWE IDs as extra variables. Phase 1 queries the CME MCP server to determine which of the 118 defensive controls are relevant to this specific vulnerability -- typically 50-100+ controls for a critical CVE. The playbook dynamically builds a compliance profile from the results.
+The workflow begins when a vulnerability scanner detects a CVE and fires a webhook to Event-Driven Ansible. EDA evaluates the event against a rulebook and launches the `cve_response.yml` playbook on Automation Controller, passing the CVE ID, CVSS vector string, and CWE IDs as extra variables. Phase 1 queries the CME MCP server to determine which of the 139 defensive controls are relevant to this specific vulnerability -- typically 50-100+ controls for a critical CVE. The playbook dynamically builds a compliance profile from the results.
 
 Phase 2 runs read-only verification of every matched control across all target hosts, recording each control's status (passed, failed, skipped) into a structured results list. Phase 3 applies automated remediation for controls that support it -- kernel hardening via `sysctl`, SELinux enforcement, cryptographic policy updates, service configuration -- wrapped in block/rescue handlers so individual failures don't halt the run. Phase 4 re-verifies all controls and generates PRE/POST HTML reports per host. Finally, Phase 5 sends both the pre-remediation and post-remediation active control lists to the CME MCP server, which calculates the CVSS vector attenuation and returns a modified score showing the residual risk.
 
@@ -440,6 +440,6 @@ rhel-vm    : ok=48   changed=5    unreachable=0    failed=0    skipped=3
 
 ## Summary
 
-This solution automates the complete CVE response lifecycle using 118 CME defensive controls expressed as compliance-as-code Ansible roles. By querying the CME MCP server with a CVE's CVSS vector and CWE classification, the system dynamically determines which controls are relevant, verifies their status across the fleet, applies automated remediation, and calculates the resulting CVSS score attenuation -- turning a manual, multi-day process into a single automated pipeline. In testing against CVE-2024-38476 (CVSS 9.8 Critical), the pipeline demonstrated a reduction to 4.2 Medium through 26 vector modifications across 7 CVSS metrics, with full per-control attribution. The maturity path moves from read-only posture audits (Crawl) through approval-gated remediation (Walk) to fully autonomous, scanner-triggered CVE response with policy-based governance (Run).
+This solution automates the complete CVE response lifecycle using 139 CME defensive controls expressed as compliance-as-code Ansible roles. By querying the CME MCP server with a CVE's CVSS vector and CWE classification, the system dynamically determines which controls are relevant, verifies their status across the fleet, applies automated remediation, and calculates the resulting CVSS score attenuation -- turning a manual, multi-day process into a single automated pipeline. In testing against CVE-2024-38476 (CVSS 9.8 Critical), the pipeline demonstrated a reduction to 4.2 Medium through 26 vector modifications across 7 CVSS metrics, with full per-control attribution. The maturity path moves from read-only posture audits (Crawl) through approval-gated remediation (Walk) to fully autonomous, scanner-triggered CVE response with policy-based governance (Run).
 
 {% endraw %}

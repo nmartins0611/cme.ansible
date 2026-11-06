@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-1012: Pre-commit Secrets Detection (gitleaks/trufflehog)
+
+# Set to true to skip this control
+cme_1012_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_1012_custom_remediation: false
+

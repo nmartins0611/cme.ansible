@@ -1,25 +1,62 @@
 ---
 # CME-1305: SQL Injection Prevention (Parameterized Queries)
-# Verification: Verify all database queries use parameterized statements; no string formatting for SQL
+# Verification: Use language- and framework-specific static analysis to inventory every database boundary and fail on SQL built through concatenation, interpolation, formatting, raw-query APIs, literal-expression APIs, or dynamically constructed stored procedures. Review every non-bindable identifier or fragment for a fixed mapping or strict allowlist. Pair source analysis with application-specific dynamic tests that exercise representative read and write sinks using boolean, UNION, stacked-query, error-based, time-based, encoded, and second-order payloads. The audit and test commands must cover all production data-access components and emit the exact PASS strings below; set each environment variable to the project's corresponding audit or test command.
 
+- name: "CME-1305 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1305_skip | default(false)
 
-- name: "CME-1305 | Run verification command"
+- name: "CME-1305 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'execute.*%s\\|execute.*format\\|execute.*f\"' <app_source>/ | grep -v 'execute.*,.*params'"
+    cmd: "test -n \"$CME_SQL_SOURCE_AUDIT_COMMAND\" || { echo 'ERROR: set CME_SQL_SOURCE_AUDIT_COMMAND'; exit 2; }; output=$(sh -c \"$CME_SQL_SOURCE_AUDIT_COMMAND\") && test \"$output\" = 'PASS: all database boundaries use parameter binding or strict mappings' && printf '%s\\n' \"$output\""
   register: cme_1305_verify_0
   changed_when: false
   failed_when: false
 
-- name: "CME-1305 | Assert control is active"
+- name: "CME-1305 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1305_verify_0.stdout is search('No string-formatted SQL queries')"
-    fail_msg: "CME-1305 FAILED — expected 'No string-formatted SQL queries'"
+      - "cme_1305_verify_0.stdout is search('PASS: all database boundaries use parameter binding or strict mappings')"
+    fail_msg: "CME-1305 FAILED — expected 'PASS: all database boundaries use parameter binding or strict mappings'"
     success_msg: "CME-1305 PASSED — SQL Injection Prevention (Parameterized Queries)"
   ignore_errors: true
   register: cme_1305_assert_0
   when: cme_1305_verify_0 is not skipped
 
+- name: "CME-1305 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "test -n \"$CME_SQLI_READ_TEST_COMMAND\" || { echo 'ERROR: set CME_SQLI_READ_TEST_COMMAND'; exit 2; }; output=$(sh -c \"$CME_SQLI_READ_TEST_COMMAND\") && test \"$output\" = 'PASS: SQL injection read payloads cannot alter query structure' && printf '%s\\n' \"$output\""
+  register: cme_1305_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1305 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1305_verify_1.stdout is search('PASS: SQL injection read payloads cannot alter query structure')"
+    fail_msg: "CME-1305 FAILED — expected 'PASS: SQL injection read payloads cannot alter query structure'"
+    success_msg: "CME-1305 PASSED — SQL Injection Prevention (Parameterized Queries)"
+  ignore_errors: true
+  register: cme_1305_assert_1
+  when: cme_1305_verify_1 is not skipped
+
+- name: "CME-1305 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "test -n \"$CME_SQLI_WRITE_TEST_COMMAND\" || { echo 'ERROR: set CME_SQLI_WRITE_TEST_COMMAND'; exit 2; }; output=$(sh -c \"$CME_SQLI_WRITE_TEST_COMMAND\") && test \"$output\" = 'PASS: SQL injection write payloads cannot modify database state' && printf '%s\\n' \"$output\""
+  register: cme_1305_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1305 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1305_verify_2.stdout is search('PASS: SQL injection write payloads cannot modify database state')"
+    fail_msg: "CME-1305 FAILED — expected 'PASS: SQL injection write payloads cannot modify database state'"
+    success_msg: "CME-1305 PASSED — SQL Injection Prevention (Parameterized Queries)"
+  ignore_errors: true
+  register: cme_1305_assert_2
+  when: cme_1305_verify_2 is not skipped
+
 - name: "CME-1305 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1305', 'control_name': 'SQL Injection Prevention (Parameterized Queries)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((cme_1305_assert_0 is defined and cme_1305_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_1305_assert_0 is defined) | ternary(cme_1305_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1305', 'control_name': 'SQL Injection Prevention (Parameterized Queries)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1305_assert_0 is not defined or cme_1305_assert_0 is not failed) and (cme_1305_assert_1 is not defined or cme_1305_assert_1 is not failed) and (cme_1305_assert_2 is not defined or cme_1305_assert_2 is not failed)) and (cme_1305_assert_0 is defined or cme_1305_assert_1 is defined or cme_1305_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1305_assert_0 is defined and cme_1305_assert_0 is failed) | ternary(cme_1305_assert_0.msg | default(''), '')), ((cme_1305_assert_1 is defined and cme_1305_assert_1 is failed) | ternary(cme_1305_assert_1.msg | default(''), '')), ((cme_1305_assert_2 is defined and cme_1305_assert_2 is failed) | ternary(cme_1305_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

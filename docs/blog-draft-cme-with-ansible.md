@@ -40,7 +40,7 @@ Each CME entry is a structured record, not a slide. CME-301 (SELinux Enforcing) 
 - Confidentiality: High → Low (it cannot read files outside policy)
 - Integrity: High → Low (it cannot rewrite what it is not labelled for)
 
-The taxonomy currently holds **118 controls**, covering kernel hardening, MAC, crypto policy, syscall filtering, container isolation, credentials, protocol hardening, detection, patching, and recovery. MITRE D3FEND supplied the tactic backbone (Harden, Isolate, Detect, Evict, plus Restore). CME diverges where D3FEND stays generic: every entry has to map to a specific CVSS vector change, or it does not belong.
+The taxonomy currently holds **139 controls**, covering kernel hardening, MAC, crypto policy, syscall filtering, container isolation, credentials, protocol hardening, detection, patching, and recovery. MITRE D3FEND supplied the tactic backbone (Harden, Isolate, Detect, Evict, plus Restore). CME diverges where D3FEND stays generic: every entry has to map to a specific CVSS vector change, or it does not belong.
 
 The source of truth is one JSON file per control in `data/entries/`. A FastMCP server loads those files into SQLite (laptop) or PostgreSQL (shared). You can browse the public catalog at [cmetaxonomy.org](https://cmetaxonomy.org), or point an agent or an Ansible module at `https://cmetaxonomy.org/mcp`.
 
@@ -58,7 +58,7 @@ That last part is the lookup table environmental scoring never had. You do not g
 
 A taxonomy you cannot execute is a wiki. The `cme.controls` collection is how the wiki becomes a job.
 
-Every CME entry generates an Ansible role of the same ID (`cme_301` for CME-301). A generator (`scripts/generate_collection.py`) reads the JSON and writes the role tree, so the collection stays in lockstep with the taxonomy. You do not hand-maintain 118 copies of verify logic.
+Every CME entry generates an Ansible role of the same ID (`cme_301` for CME-301). A generator (`scripts/generate_collection.py`) reads the JSON and writes the role tree, so the collection stays in lockstep with the taxonomy. You do not hand-maintain 139 copies of verify logic.
 
 Each role has two jobs, and they stay separate on purpose:
 
@@ -76,7 +76,7 @@ Profiles group controls by intent:
 - **minimal** — 25 high-confidence kernel, MAC, and crypto controls. Start here. Zero drama.
 - **rhel9_baseline** — remediable Red Hat baseline
 - **container_host** — syscall and runtime isolation
-- **full** — all 118, including verify-only entries
+- **full** — all 139, including verify-only entries
 
 You can also hand it a YAML list of `cme_101`, `cme_301`, `cme_601` and call that a profile. Skip flags and per-control defaults (`cme_401_crypto_policy: FIPS`) live in host_vars like any other collection.
 

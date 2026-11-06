@@ -6,6 +6,6 @@ cme_category: "Credential Hardening"
 cme_category_id: "credential-hardening"
 cme_control_layer: "Identity"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Credential interception useless; tickets are time-limited and host-bound"}]
-cme_cwe_relationships: ["CWE-319", "CWE-287", "CWE-303"]
-cme_platforms: ["RHEL 9", "RHEL 8"]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "With password-based authentication, an attacker intercepting network traffic (MITM, packet capture) can capture replayable credentials and use them from any host at any time. With Kerberos, the client proves knowledge of the password to the KDC via an encrypted timestamp (pre-authentication) \u2014 the password itself never traverses the network. Service tickets are encrypted with the service's secret key, time-stamped for replay detection, and valid only for a limited window. The attacker must either compromise the KDC itself, crack service account passwords offline (Kerberoasting \u2014 requires existing domain credentials), or steal tickets from host memory (Pass-the-Ticket \u2014 requires local access). Each bypass requires preconditions beyond simple network interception"}]
+cme_cwe_relationships: ["CWE-287", "CWE-294", "CWE-303", "CWE-319"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora", "Ubuntu 24.04", "Windows Server 2019", "Windows Server 2022", "Windows 10", "Windows 11"]

@@ -2,29 +2,48 @@
 # CME-1310: File Upload Validation (Content Inspection and Extension Allowlist)
 # Verification: Verify that the application rejects uploads with disallowed extensions and mismatched content types, and that upload storage is outside the document root
 
+- name: "CME-1310 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1310_skip | default(false)
 
-- name: "CME-1310 | Run verification command (linux)"
+- name: "CME-1310 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "curl -s -o /dev/null -w \"%{http_code}\" -F \"file=@/tmp/test.php\" https://app/upload"
+    cmd: "echo '<?php echo 1; ?>' > /tmp/cme-test.php && curl -s -o /dev/null -w '%{http_code}' -F 'file=@/tmp/cme-test.php' <app_upload_endpoint> && rm -f /tmp/cme-test.php"
   register: cme_1310_verify_0
   changed_when: false
   failed_when: false
-  when: ansible_os_family != 'Windows'
 
-- name: "CME-1310 | Assert control is active (linux)"
+- name: "CME-1310 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1310_verify_0.stdout is search('400 or 403 [(]rejected[)]')"
-    fail_msg: "CME-1310 FAILED — expected '400 or 403 (rejected)'"
+      - "cme_1310_verify_0.stdout is search('^[(]400|403[)]$')"
+    fail_msg: "CME-1310 FAILED — expected '^(400|403)$'"
     success_msg: "CME-1310 PASSED — File Upload Validation (Content Inspection and Extension Allowlist)"
   ignore_errors: true
   register: cme_1310_assert_0
-  when: ansible_os_family != 'Windows' and cme_1310_verify_0 is not skipped
+  when: cme_1310_verify_0 is not skipped
+
+- name: "CME-1310 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "printf 'GIF89a<?php system($_GET[\"cmd\"]); ?>' > /tmp/cme-polyglot.gif && curl -s -o /dev/null -w '%{http_code}' -F 'file=@/tmp/cme-polyglot.gif;type=image/gif' <app_upload_endpoint> && rm -f /tmp/cme-polyglot.gif"
+  register: cme_1310_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1310 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1310_verify_1.stdout is search('^[(]400|403[)]$')"
+    fail_msg: "CME-1310 FAILED — expected '^(400|403)$'"
+    success_msg: "CME-1310 PASSED — File Upload Validation (Content Inspection and Extension Allowlist)"
+  ignore_errors: true
+  register: cme_1310_assert_1
+  when: cme_1310_verify_1 is not skipped
 
 - name: "CME-1310 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "ls -la /var/www/html/uploads/ 2>/dev/null || echo \"no uploads in web root\""
-  register: cme_1310_verify_1
+    cmd: "ls -la /var/www/html/uploads/ 2>/dev/null || echo 'no uploads in web root'"
+  register: cme_1310_verify_2
   changed_when: false
   failed_when: false
   when: ansible_os_family != 'Windows'
@@ -32,13 +51,47 @@
 - name: "CME-1310 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_1310_verify_1.stdout is search('directory should not exist inside web root')"
-    fail_msg: "CME-1310 FAILED — expected 'directory should not exist inside web root'"
+      - "cme_1310_verify_2.stdout is search('no uploads in web root')"
+    fail_msg: "CME-1310 FAILED — expected 'no uploads in web root'"
     success_msg: "CME-1310 PASSED — File Upload Validation (Content Inspection and Extension Allowlist)"
   ignore_errors: true
-  register: cme_1310_assert_1
-  when: ansible_os_family != 'Windows' and cme_1310_verify_1 is not skipped
+  register: cme_1310_assert_2
+  when: ansible_os_family != 'Windows' and cme_1310_verify_2 is not skipped
+
+- name: "CME-1310 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'MEDIA_ROOT\\|UPLOAD_DIR\\|upload_path\\|multer.*dest\\|storage.*destination' <app_source>/"
+  register: cme_1310_verify_3
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1310 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1310_verify_3.stdout is search('Upload storage directory configured outside web/document root')"
+    fail_msg: "CME-1310 FAILED — expected 'Upload storage directory configured outside web/document root'"
+    success_msg: "CME-1310 PASSED — File Upload Validation (Content Inspection and Extension Allowlist)"
+  ignore_errors: true
+  register: cme_1310_assert_3
+  when: cme_1310_verify_3 is not skipped
+
+- name: "CME-1310 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'uuid\\|random.*filename\\|secure_filename\\|hashlib.*filename\\|Path.*suffix' <app_source>/"
+  register: cme_1310_verify_4
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1310 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1310_verify_4.stdout is search('Uploaded files are renamed using random or hashed identifiers')"
+    fail_msg: "CME-1310 FAILED — expected 'Uploaded files are renamed using random or hashed identifiers'"
+    success_msg: "CME-1310 PASSED — File Upload Validation (Content Inspection and Extension Allowlist)"
+  ignore_errors: true
+  register: cme_1310_assert_4
+  when: cme_1310_verify_4 is not skipped
 
 - name: "CME-1310 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1310', 'control_name': 'File Upload Validation (Content Inspection and Extension Allowlist)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1310_assert_0 is not defined or cme_1310_assert_0 is not failed) and (cme_1310_assert_1 is not defined or cme_1310_assert_1 is not failed)) and (cme_1310_assert_0 is defined or cme_1310_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1310_assert_0 is defined and cme_1310_assert_0 is failed) | ternary(cme_1310_assert_0.msg | default(''), '')), ((cme_1310_assert_1 is defined and cme_1310_assert_1 is failed) | ternary(cme_1310_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1310', 'control_name': 'File Upload Validation (Content Inspection and Extension Allowlist)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1310_assert_0 is not defined or cme_1310_assert_0 is not failed) and (cme_1310_assert_1 is not defined or cme_1310_assert_1 is not failed) and (cme_1310_assert_2 is not defined or cme_1310_assert_2 is not failed) and (cme_1310_assert_3 is not defined or cme_1310_assert_3 is not failed) and (cme_1310_assert_4 is not defined or cme_1310_assert_4 is not failed)) and (cme_1310_assert_0 is defined or cme_1310_assert_1 is defined or cme_1310_assert_2 is defined or cme_1310_assert_3 is defined or cme_1310_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1310_assert_0 is defined and cme_1310_assert_0 is failed) | ternary(cme_1310_assert_0.msg | default(''), '')), ((cme_1310_assert_1 is defined and cme_1310_assert_1 is failed) | ternary(cme_1310_assert_1.msg | default(''), '')), ((cme_1310_assert_2 is defined and cme_1310_assert_2 is failed) | ternary(cme_1310_assert_2.msg | default(''), '')), ((cme_1310_assert_3 is defined and cme_1310_assert_3 is failed) | ternary(cme_1310_assert_3.msg | default(''), '')), ((cme_1310_assert_4 is defined and cme_1310_assert_4 is failed) | ternary(cme_1310_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

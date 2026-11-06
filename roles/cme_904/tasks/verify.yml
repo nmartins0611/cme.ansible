@@ -1,16 +1,19 @@
 ---
 # CME-904: WAF (Web Application Firewall)
-# Verification: Verify WAF is in enforcement mode with rules loaded
+# Verification: Verify WAF is in enforcement mode with rules loaded and blocking common attack payloads
 
+- name: "CME-904 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_904_skip | default(false)
 
-- name: "CME-904 | Run verification command"
+- name: "CME-904 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "curl -s -o /dev/null -w '%{http_code}' \"${CME_904_TARGET_URL:-http://localhost}/?q=<script>alert(1)</script>\""
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/?q=<script>alert(1)</script>'"
   register: cme_904_verify_0
   changed_when: false
   failed_when: false
 
-- name: "CME-904 | Assert control is active"
+- name: "CME-904 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
       - "cme_904_verify_0.stdout | trim == '403'"
@@ -20,6 +23,58 @@
   register: cme_904_assert_0
   when: cme_904_verify_0 is not skipped
 
+- name: "CME-904 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/?id=1+UNION+SELECT+1,2,3--'"
+  register: cme_904_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-904 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_904_verify_1.stdout | trim == '403'"
+    fail_msg: "CME-904 FAILED — expected '403'"
+    success_msg: "CME-904 PASSED — WAF (Web Application Firewall)"
+  ignore_errors: true
+  register: cme_904_assert_1
+  when: cme_904_verify_1 is not skipped
+
+- name: "CME-904 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' 'http://<target>/../../etc/passwd'"
+  register: cme_904_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-904 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_904_verify_2.stdout | trim == '403'"
+    fail_msg: "CME-904 FAILED — expected '403'"
+    success_msg: "CME-904 PASSED — WAF (Web Application Firewall)"
+  ignore_errors: true
+  register: cme_904_assert_2
+  when: cme_904_verify_2 is not skipped
+
+- name: "CME-904 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "apachectl -M 2>/dev/null | grep security"
+  register: cme_904_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-904 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_904_verify_3.stdout is search('security2_module')"
+    fail_msg: "CME-904 FAILED — expected 'security2_module'"
+    success_msg: "CME-904 PASSED — WAF (Web Application Firewall)"
+  ignore_errors: true
+  register: cme_904_assert_3
+  when: ansible_os_family != 'Windows' and cme_904_verify_3 is not skipped
+
 - name: "CME-904 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-904', 'control_name': 'WAF (Web Application Firewall)', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((cme_904_assert_0 is defined and cme_904_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_904_assert_0 is defined) | ternary(cme_904_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-904', 'control_name': 'WAF (Web Application Firewall)', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_904_assert_0 is not defined or cme_904_assert_0 is not failed) and (cme_904_assert_1 is not defined or cme_904_assert_1 is not failed) and (cme_904_assert_2 is not defined or cme_904_assert_2 is not failed) and (cme_904_assert_3 is not defined or cme_904_assert_3 is not failed)) and (cme_904_assert_0 is defined or cme_904_assert_1 is defined or cme_904_assert_2 is defined or cme_904_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_904_assert_0 is defined and cme_904_assert_0 is failed) | ternary(cme_904_assert_0.msg | default(''), '')), ((cme_904_assert_1 is defined and cme_904_assert_1 is failed) | ternary(cme_904_assert_1.msg | default(''), '')), ((cme_904_assert_2 is defined and cme_904_assert_2 is failed) | ternary(cme_904_assert_2.msg | default(''), '')), ((cme_904_assert_3 is defined and cme_904_assert_3 is failed) | ternary(cme_904_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

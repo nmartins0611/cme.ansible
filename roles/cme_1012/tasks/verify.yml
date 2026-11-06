@@ -1,0 +1,62 @@
+---
+# CME-1012: Pre-commit Secrets Detection (gitleaks/trufflehog)
+# Verification: Verify that a secrets scanning tool is configured as a git pre-commit hook or CI pipeline stage and reports no findings
+
+- name: "CME-1012 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1012_skip | default(false)
+
+- name: "CME-1012 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "test -f .git/hooks/pre-commit && grep -l 'gitleaks\\|trufflehog\\|git-secrets\\|detect-secrets' .git/hooks/pre-commit"
+  register: cme_1012_verify_0
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1012 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1012_verify_0.stdout is search('Pre-commit hook exists and references a secrets scanning tool')"
+    fail_msg: "CME-1012 FAILED — expected 'Pre-commit hook exists and references a secrets scanning tool'"
+    success_msg: "CME-1012 PASSED — Pre-commit Secrets Detection (gitleaks/trufflehog)"
+  ignore_errors: true
+  register: cme_1012_assert_0
+  when: cme_1012_verify_0 is not skipped
+
+- name: "CME-1012 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "gitleaks detect --source . --no-git 2>&1 | tail -1"
+  register: cme_1012_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1012 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1012_verify_1.stdout is search('no leaks found')"
+    fail_msg: "CME-1012 FAILED — expected 'no leaks found'"
+    success_msg: "CME-1012 PASSED — Pre-commit Secrets Detection (gitleaks/trufflehog)"
+  ignore_errors: true
+  register: cme_1012_assert_1
+  when: cme_1012_verify_1 is not skipped
+
+- name: "CME-1012 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "trufflehog filesystem . --no-update 2>&1 | grep -c 'Found verified result'"
+  register: cme_1012_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1012 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1012_verify_2.stdout is search('0 — no verified secrets found')"
+    fail_msg: "CME-1012 FAILED — expected '0 — no verified secrets found'"
+    success_msg: "CME-1012 PASSED — Pre-commit Secrets Detection (gitleaks/trufflehog)"
+  ignore_errors: true
+  register: cme_1012_assert_2
+  when: cme_1012_verify_2 is not skipped
+
+- name: "CME-1012 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1012', 'control_name': 'Pre-commit Secrets Detection (gitleaks/trufflehog)', 'tactic': 'Detect', 'category': 'Integrity Detection', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1012_assert_0 is not defined or cme_1012_assert_0 is not failed) and (cme_1012_assert_1 is not defined or cme_1012_assert_1 is not failed) and (cme_1012_assert_2 is not defined or cme_1012_assert_2 is not failed)) and (cme_1012_assert_0 is defined or cme_1012_assert_1 is defined or cme_1012_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1012_assert_0 is defined and cme_1012_assert_0 is failed) | ternary(cme_1012_assert_0.msg | default(''), '')), ((cme_1012_assert_1 is defined and cme_1012_assert_1 is failed) | ternary(cme_1012_assert_1.msg | default(''), '')), ((cme_1012_assert_2 is defined and cme_1012_assert_2 is failed) | ternary(cme_1012_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

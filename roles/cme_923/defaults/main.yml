@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-923: Mass-Assignment Prevention Through Explicit Request Schemas
+
+# Set to true to skip this control
+cme_923_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_923_custom_remediation: false
+

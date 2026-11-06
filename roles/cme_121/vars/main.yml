@@ -1,0 +1,11 @@
+---
+cme_id: "CME-121"
+cme_control_name: "SLAB Freelist Hardening (Freelist Randomization and Integrity)"
+cme_tactic: "Harden"
+cme_category: "Kernel Hardening"
+cme_category_id: "kernel-hardening"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Freelist randomization eliminates the deterministic allocation ordering that heap exploitation depends on; the attacker must spray many objects and cannot predict which freed slot their controlled data will occupy. Freelist hardening detects pointer corruption and panics, so the attacker must also bypass integrity checks on freelist pointers \u2014 exploitation becomes probabilistic with detection rather than reliable"}]
+cme_cwe_relationships: ["CWE-825", "CWE-416", "CWE-415", "CWE-122"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora 40", "Ubuntu 24.04"]

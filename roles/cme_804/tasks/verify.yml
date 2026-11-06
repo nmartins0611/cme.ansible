@@ -1,9 +1,12 @@
 ---
 # CME-804: SSH Key-Only Authentication
-# Verification: Check sshd_config for password auth disabled
+# Verification: Verify all password-based SSH authentication methods are disabled and only public key authentication is accepted
 
+- name: "CME-804 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_804_skip | default(false)
 
-- name: "CME-804 | Run verification command"
+- name: "CME-804 | Run verification command (linux)"
   ansible.builtin.shell:
     cmd: "sshd -T | grep passwordauthentication"
   register: cme_804_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family != 'Windows'
 
-- name: "CME-804 | Assert control is active"
+- name: "CME-804 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
       - "cme_804_verify_0.stdout is search('passwordauthentication no')"
@@ -21,6 +24,60 @@
   register: cme_804_assert_0
   when: ansible_os_family != 'Windows' and cme_804_verify_0 is not skipped
 
+- name: "CME-804 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "sshd -T | grep kbdinteractiveauthentication"
+  register: cme_804_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-804 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_804_verify_1.stdout is search('kbdinteractiveauthentication no')"
+    fail_msg: "CME-804 FAILED — expected 'kbdinteractiveauthentication no'"
+    success_msg: "CME-804 PASSED — SSH Key-Only Authentication"
+  ignore_errors: true
+  register: cme_804_assert_1
+  when: ansible_os_family != 'Windows' and cme_804_verify_1 is not skipped
+
+- name: "CME-804 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "sshd -T | grep pubkeyauthentication"
+  register: cme_804_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-804 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_804_verify_2.stdout is search('pubkeyauthentication yes')"
+    fail_msg: "CME-804 FAILED — expected 'pubkeyauthentication yes'"
+    success_msg: "CME-804 PASSED — SSH Key-Only Authentication"
+  ignore_errors: true
+  register: cme_804_assert_2
+  when: ansible_os_family != 'Windows' and cme_804_verify_2 is not skipped
+
+- name: "CME-804 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-Content $env:ProgramData\\ssh\\sshd_config | Select-String 'PasswordAuthentication'"
+  register: cme_804_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-804 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_804_verify_3.stdout is search('PasswordAuthentication no')"
+    fail_msg: "CME-804 FAILED — expected 'PasswordAuthentication no'"
+    success_msg: "CME-804 PASSED — SSH Key-Only Authentication"
+  ignore_errors: true
+  register: cme_804_assert_3
+  when: ansible_os_family == 'Windows' and cme_804_verify_3 is not skipped
+
 - name: "CME-804 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-804', 'control_name': 'SSH Key-Only Authentication', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'High', 'status': ((cme_804_assert_0 is defined and cme_804_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_804_assert_0 is defined) | ternary(cme_804_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-804', 'control_name': 'SSH Key-Only Authentication', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'High', 'status': ((((cme_804_assert_0 is not defined or cme_804_assert_0 is not failed) and (cme_804_assert_1 is not defined or cme_804_assert_1 is not failed) and (cme_804_assert_2 is not defined or cme_804_assert_2 is not failed) and (cme_804_assert_3 is not defined or cme_804_assert_3 is not failed)) and (cme_804_assert_0 is defined or cme_804_assert_1 is defined or cme_804_assert_2 is defined or cme_804_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_804_assert_0 is defined and cme_804_assert_0 is failed) | ternary(cme_804_assert_0.msg | default(''), '')), ((cme_804_assert_1 is defined and cme_804_assert_1 is failed) | ternary(cme_804_assert_1.msg | default(''), '')), ((cme_804_assert_2 is defined and cme_804_assert_2 is failed) | ternary(cme_804_assert_2.msg | default(''), '')), ((cme_804_assert_3 is defined and cme_804_assert_3 is failed) | ternary(cme_804_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

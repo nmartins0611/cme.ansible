@@ -1,0 +1,11 @@
+---
+cme_id: "CME-923"
+cme_control_name: "Mass-Assignment Prevention Through Explicit Request Schemas"
+cme_tactic: "Harden"
+cme_category: "Application Controls"
+cme_category_id: "application-controls"
+cme_control_layer: "Application"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "A trivial request-body modification no longer reaches server-managed fields. To achieve the same unauthorized state change, an attacker must find an unprotected create or update path, bypass the explicit request schema, or exploit a separate serialization or authorization defect.", "conditions": ["Every create and update endpoint for the affected resource type uses an explicit allowlist of client-controlled fields and rejects or ignores server-managed fields."]}]
+cme_cwe_relationships: ["CWE-915"]
+cme_platforms: ["Any"]

@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-1318: LDAP Injection Prevention
+
+# Set to true to skip this control
+cme_1318_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_1318_custom_remediation: false
+

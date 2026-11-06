@@ -1,0 +1,11 @@
+---
+cme_id: "CME-120"
+cme_control_name: "Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)"
+cme_tactic: "Harden"
+cme_category: "Kernel Hardening"
+cme_category_id: "kernel-hardening"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Exploit must work with zero-initialized memory rather than attacker-favorable stale values; finding useful uninitialized data paths becomes significantly harder because stack variables, heap allocations, and freed memory all contain zeros instead of exploitable pointers or data"}, {"metric": "C", "from": "H", "to": "L", "rationale": "Information disclosure via uninitialized memory reads returns zeros instead of kernel pointers, stack data, or heap contents that would enable KASLR bypass or credential theft"}]
+cme_cwe_relationships: ["CWE-824", "CWE-908", "CWE-457", "CWE-200", "CWE-665"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora 40", "Ubuntu 24.04"]

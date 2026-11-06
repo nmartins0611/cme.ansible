@@ -1,0 +1,11 @@
+---
+cme_id: "CME-119"
+cme_control_name: "Compiler Integer Overflow and Conversion Safety (-ftrapv / UBSan Integer)"
+cme_tactic: "Harden"
+cme_category: "Kernel Hardening"
+cme_category_id: "kernel-hardening"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Integer conversion errors (signed-to-unsigned confusion, implicit narrowing, overflow wrapping) are detected at the point of occurrence and the process is terminated before the corrupted value reaches memory operations; the attacker must find a conversion path in code that is not instrumented by the sanitizer or reach the vulnerable operation through an alternative call chain that bypasses the compiler-inserted checks"}]
+cme_cwe_relationships: ["CWE-681", "CWE-190", "CWE-191", "CWE-192", "CWE-194", "CWE-195", "CWE-196", "CWE-197"]
+cme_platforms: ["RHEL 9", "RHEL 10", "Ubuntu 24.04", "Fedora", "Windows Server 2019", "Windows Server 2022"]

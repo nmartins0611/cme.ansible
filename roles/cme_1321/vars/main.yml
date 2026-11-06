@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1321"
+cme_control_name: "Trust Boundary Input Sanitization (Cross-Boundary Data Validation)"
+cme_tactic: "Harden"
+cme_category: "Application Input Validation"
+cme_category_id: "application-input-validation"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "The attacker must find a trust boundary crossing that lacks validation \u2014 systematic boundary enforcement via framework middleware and schema-validated DTOs eliminates the most common paths, requiring the attacker to discover an unannotated or misconfigured boundary"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Untrusted data cannot propagate into trusted application state (session objects, internal data structures, deserialized configuration) because validation and sanitization at the boundary strips or rejects malicious content before it enters the trusted context"}]
+cme_cwe_relationships: ["CWE-501", "CWE-502", "CWE-20"]
+cme_platforms: ["Any"]

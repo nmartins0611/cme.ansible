@@ -2,8 +2,11 @@
 # CME-707: NoNewPrivileges
 # Verification: Check NoNewPrivs flag on process
 
+- name: "CME-707 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_707_skip | default(false)
 
-- name: "CME-707 | Run verification command"
+- name: "CME-707 | Run verification command (linux)"
   ansible.builtin.shell:
     cmd: "grep NoNewPrivs /proc/<pid>/status"
   register: cme_707_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family != 'Windows'
 
-- name: "CME-707 | Assert control is active"
+- name: "CME-707 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
       - "cme_707_verify_0.stdout is search('NoNewPrivs:	1')"
@@ -21,6 +24,60 @@
   register: cme_707_assert_0
   when: ansible_os_family != 'Windows' and cme_707_verify_0 is not skipped
 
+- name: "CME-707 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "systemctl show <service> -p NoNewPrivileges"
+  register: cme_707_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-707 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_707_verify_1.stdout is search('NoNewPrivileges=yes')"
+    fail_msg: "CME-707 FAILED — expected 'NoNewPrivileges=yes'"
+    success_msg: "CME-707 PASSED — NoNewPrivileges"
+  ignore_errors: true
+  register: cme_707_assert_1
+  when: ansible_os_family != 'Windows' and cme_707_verify_1 is not skipped
+
+- name: "CME-707 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get pod <pod> -n <namespace> -o jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}'"
+  register: cme_707_verify_2
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-707 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_707_verify_2.stdout is search('false')"
+    fail_msg: "CME-707 FAILED — expected 'false'"
+    success_msg: "CME-707 PASSED — NoNewPrivileges"
+  ignore_errors: true
+  register: cme_707_assert_2
+  when: cme_kubernetes_host | default(false) and cme_707_verify_2 is not skipped
+
+- name: "CME-707 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -r 'NoNewPrivileges=yes' /etc/systemd/system/*.service /etc/systemd/system/*.service.d/ 2>/dev/null | wc -l"
+  register: cme_707_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-707 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_707_verify_3.stdout is search('>=1')"
+    fail_msg: "CME-707 FAILED — expected '>=1'"
+    success_msg: "CME-707 PASSED — NoNewPrivileges"
+  ignore_errors: true
+  register: cme_707_assert_3
+  when: ansible_os_family != 'Windows' and cme_707_verify_3 is not skipped
+
 - name: "CME-707 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-707', 'control_name': 'NoNewPrivileges', 'tactic': 'Isolate', 'category': 'Privilege Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((cme_707_assert_0 is defined and cme_707_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_707_assert_0 is defined) | ternary(cme_707_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-707', 'control_name': 'NoNewPrivileges', 'tactic': 'Isolate', 'category': 'Privilege Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_707_assert_0 is not defined or cme_707_assert_0 is not failed) and (cme_707_assert_1 is not defined or cme_707_assert_1 is not failed) and (cme_707_assert_2 is not defined or cme_707_assert_2 is not failed) and (cme_707_assert_3 is not defined or cme_707_assert_3 is not failed)) and (cme_707_assert_0 is defined or cme_707_assert_1 is defined or cme_707_assert_2 is defined or cme_707_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_707_assert_0 is defined and cme_707_assert_0 is failed) | ternary(cme_707_assert_0.msg | default(''), '')), ((cme_707_assert_1 is defined and cme_707_assert_1 is failed) | ternary(cme_707_assert_1.msg | default(''), '')), ((cme_707_assert_2 is defined and cme_707_assert_2 is failed) | ternary(cme_707_assert_2.msg | default(''), '')), ((cme_707_assert_3 is defined and cme_707_assert_3 is failed) | ternary(cme_707_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

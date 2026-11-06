@@ -6,6 +6,6 @@ cme_category: "Application Controls"
 cme_category_id: "application-controls"
 cme_control_layer: "Application"
 cme_confidence: "Medium"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "XSS payloads blocked by browser CSP enforcement; script sources restricted"}]
-cme_cwe_relationships: ["CWE-79"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "CSP script-src directive restricts script execution to enumerated origins; injected inline scripts are blocked by the browser's enforcement engine regardless of payload encoding or obfuscation", "conditions": ["CSP must not include unsafe-inline or unsafe-eval in script-src", "script-src must be tightly scoped \u2014 no CDNs hosting user-controllable or framework-gadget content", "Header must be Content-Security-Policy, not Content-Security-Policy-Report-Only", "Attacker goal must require script execution \u2014 CSS/HTML injection is unaffected by CSP"]}]
+cme_cwe_relationships: ["CWE-79", "CWE-1021"]
+cme_platforms: ["Any"]

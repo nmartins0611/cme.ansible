@@ -2,10 +2,13 @@
 # CME-913: CSRF Protection (Anti-CSRF Token & SameSite Cookie Enforcement)
 # Verification: Check that the application framework's CSRF middleware is enabled and that session cookies carry the SameSite attribute
 
+- name: "CME-913 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_913_skip | default(false)
 
 - name: "CME-913 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'csrf\\|CsrfViewMiddleware\\|csrf_protect\\|@csrf_exempt\\|antiforgery\\|ValidateAntiForgeryToken\\|csrftoken' <app_source>/"
+    cmd: "grep -rn 'csrf\\|CsrfViewMiddleware\\|csrf_protect\\|antiforgery\\|ValidateAntiForgeryToken\\|csrftoken\\|protect_from_forgery\\|authenticity_token\\|CsrfFilter\\|csurf' <app_source>/"
   register: cme_913_verify_0
   changed_when: false
   failed_when: false
@@ -13,8 +16,8 @@
 - name: "CME-913 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_913_verify_0.stdout is search('CSRF middleware or token generation present in application code')"
-    fail_msg: "CME-913 FAILED — expected 'CSRF middleware or token generation present in application code'"
+      - "cme_913_verify_0.stdout is search('Non-empty output — CSRF middleware or token configuration found')"
+    fail_msg: "CME-913 FAILED — expected 'Non-empty output — CSRF middleware or token configuration found'"
     success_msg: "CME-913 PASSED — CSRF Protection (Anti-CSRF Token & SameSite Cookie Enforcement)"
   ignore_errors: true
   register: cme_913_assert_0

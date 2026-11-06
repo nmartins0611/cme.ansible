@@ -6,6 +6,6 @@ cme_category: "Application Input Validation"
 cme_category_id: "application-input-validation"
 cme_control_layer: "Application"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "XSS payloads are HTML-encoded and rendered as text, not executed"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Cannot inject scripts to modify page behavior or steal session tokens"}]
-cme_cwe_relationships: ["CWE-79"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_cvss_vector_impacts: [{"metric": "I", "from": "H", "to": "L", "rationale": "When every untrusted value is encoded for its final output context and dangerous rendering sinks are prohibited or sanitized, attacker input cannot inject script that changes page behavior or performs actions with the victim's authority. Low integrity impact remains possible through the application's intended state-changing operations. This attenuation requires complete source-to-sink coverage, context-correct encoding at insertion time, and review of framework escape hatches and client-side DOM sinks."}]
+cme_cwe_relationships: ["CWE-79", "CWE-116"]
+cme_platforms: ["Any"]

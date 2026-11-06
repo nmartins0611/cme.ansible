@@ -6,6 +6,6 @@ cme_category: "Credential Hardening"
 cme_category_id: "credential-hardening"
 cme_control_layer: "Identity"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Brute force limited to N attempts before lockout"}]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Without lockout, an attacker can make unlimited authentication attempts against a login interface (SSH, RDP, web console), enabling dictionary attacks and brute force with tools like Hydra or Medusa. With pam_faillock configured (deny=5, unlock_time=900), authentication is rate-limited to approximately 20 attempts per hour per account \u2014 making brute force of any password meeting basic quality requirements computationally infeasible. The attacker must find an alternative authentication bypass rather than simply guessing credentials. Note: per-account lockout does not prevent password spraying (one password across many accounts) or cause attacker-triggered denial-of-service by deliberately locking accounts \u2014 complementary controls (IP-based rate limiting, spray detection) address those scenarios"}]
 cme_cwe_relationships: ["CWE-307"]
-cme_platforms: ["RHEL 9", "RHEL 8", "Windows 10", "Windows 11", "Windows Server 2022"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora", "Ubuntu 24.04", "Windows 10", "Windows 11", "Windows Server 2022"]

@@ -1,11 +1,14 @@
 ---
 # CME-805: Credential Rotation Policy
-# Verification: Check password aging and secret rotation policies
+# Verification: Verify credential rotation enforcement via password aging (OS-level) and secret TTL policies (application-level)
 
+- name: "CME-805 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_805_skip | default(false)
 
 - name: "CME-805 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "chage -l <user> | grep 'Maximum'"
+    cmd: "grep '^PASS_MAX_DAYS' /etc/login.defs | grep -oE '[0-9]+'"
   register: cme_805_verify_0
   changed_when: false
   failed_when: false
@@ -14,17 +17,35 @@
 - name: "CME-805 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_805_verify_0.stdout is search('Maximum number of days between password change : 90')"
-    fail_msg: "CME-805 FAILED — expected 'Maximum number of days between password change : 90'"
+      - "cme_805_verify_0.stdout is search('<=90')"
+    fail_msg: "CME-805 FAILED — expected '<=90'"
     success_msg: "CME-805 PASSED — Credential Rotation Policy"
   ignore_errors: true
   register: cme_805_assert_0
   when: ansible_os_family != 'Windows' and cme_805_verify_0 is not skipped
 
+- name: "CME-805 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "chage -l root | grep 'Maximum' | grep -oE '[0-9]+'"
+  register: cme_805_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-805 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_805_verify_1.stdout is search('<=90')"
+    fail_msg: "CME-805 FAILED — expected '<=90'"
+    success_msg: "CME-805 PASSED — Credential Rotation Policy"
+  ignore_errors: true
+  register: cme_805_assert_1
+  when: ansible_os_family != 'Windows' and cme_805_verify_1 is not skipped
+
 - name: "CME-805 | Run verification command (windows)"
   ansible.windows.win_shell:
     cmd: "net accounts | Select-String 'Maximum password age'"
-  register: cme_805_verify_1
+  register: cme_805_verify_2
   changed_when: false
   failed_when: false
   when: ansible_os_family == 'Windows'
@@ -32,13 +53,13 @@
 - name: "CME-805 | Assert control is active (windows)"
   ansible.builtin.assert:
     that:
-      - "cme_805_verify_1.stdout is search('Maximum password age [(]days[)]              90')"
+      - "cme_805_verify_2.stdout is search('Maximum password age [(]days[)]              90')"
     fail_msg: "CME-805 FAILED — expected 'Maximum password age (days)              90'"
     success_msg: "CME-805 PASSED — Credential Rotation Policy"
   ignore_errors: true
-  register: cme_805_assert_1
-  when: ansible_os_family == 'Windows' and cme_805_verify_1 is not skipped
+  register: cme_805_assert_2
+  when: ansible_os_family == 'Windows' and cme_805_verify_2 is not skipped
 
 - name: "CME-805 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-805', 'control_name': 'Credential Rotation Policy', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'Medium', 'status': ((((cme_805_assert_0 is not defined or cme_805_assert_0 is not failed) and (cme_805_assert_1 is not defined or cme_805_assert_1 is not failed)) and (cme_805_assert_0 is defined or cme_805_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_805_assert_0 is defined and cme_805_assert_0 is failed) | ternary(cme_805_assert_0.msg | default(''), '')), ((cme_805_assert_1 is defined and cme_805_assert_1 is failed) | ternary(cme_805_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-805', 'control_name': 'Credential Rotation Policy', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'Low', 'status': ((((cme_805_assert_0 is not defined or cme_805_assert_0 is not failed) and (cme_805_assert_1 is not defined or cme_805_assert_1 is not failed) and (cme_805_assert_2 is not defined or cme_805_assert_2 is not failed)) and (cme_805_assert_0 is defined or cme_805_assert_1 is defined or cme_805_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_805_assert_0 is defined and cme_805_assert_0 is failed) | ternary(cme_805_assert_0.msg | default(''), '')), ((cme_805_assert_1 is defined and cme_805_assert_1 is failed) | ternary(cme_805_assert_1.msg | default(''), '')), ((cme_805_assert_2 is defined and cme_805_assert_2 is failed) | ternary(cme_805_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

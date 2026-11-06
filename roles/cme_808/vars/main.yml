@@ -1,0 +1,11 @@
+---
+cme_id: "CME-808"
+cme_control_name: "Local Administrator Password Solution (LAPS)"
+cme_tactic: "Harden"
+cme_category: "Credential Hardening"
+cme_category_id: "credential-hardening"
+cme_control_layer: "Identity"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "C", "from": "H", "to": "L", "rationale": "Without LAPS, compromising one machine's local admin hash (SAM dump, Mimikatz) yields credentials valid on every machine sharing that password \u2014 confidentiality impact spans the entire fleet. With LAPS, each machine has a unique random password, so a stolen hash provides admin access only to the single compromised endpoint. Impact is reduced from fleet-wide credential exposure to single-machine access"}, {"metric": "S", "from": "C", "to": "U", "rationale": "In environments with shared local admin passwords, any local admin compromise effectively changes scope to other machines via Pass-the-Hash \u2014 the vulnerability impacts resources beyond the vulnerable component. With LAPS, the compromised credential works only on the originating machine, containing the blast radius to the vulnerable component's security authority. Does not prevent lateral movement via domain credentials, shared service accounts, or non-credential scope changes (VM escape, container escape)"}]
+cme_cwe_relationships: ["CWE-1392", "CWE-798", "CWE-521"]
+cme_platforms: ["Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022"]

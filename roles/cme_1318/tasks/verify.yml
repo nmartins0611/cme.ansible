@@ -1,0 +1,62 @@
+---
+# CME-1318: LDAP Injection Prevention
+# Verification: Code review for LDAP filter escaping and parameterized queries
+
+- name: "CME-1318 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1318_skip | default(false)
+
+- name: "CME-1318 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'ldap_escape\\|escapeLdapFilter\\|Filter\\.escape\\|LdapFilterEncode\\|escape_filter_chars\\|ldap_escape_filter' <app_source>/"
+  register: cme_1318_verify_0
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1318 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1318_verify_0.stdout is search('LDAP filter escaping functions present in code paths that construct LDAP queries')"
+    fail_msg: "CME-1318 FAILED — expected 'LDAP filter escaping functions present in code paths that construct LDAP queries'"
+    success_msg: "CME-1318 PASSED — LDAP Injection Prevention"
+  ignore_errors: true
+  register: cme_1318_assert_0
+  when: cme_1318_verify_0 is not skipped
+
+- name: "CME-1318 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'ldap_search\\|search_s\\|ldap\\.search\\|DirectorySearcher\\|LdapConnection.*Search\\|SearchRequest' <app_source>/ | grep -v -i 'escape\\|encode\\|sanitiz\\|filter_format' | head -10"
+  register: cme_1318_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1318 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1318_verify_1.stdout is search('Zero matches — all LDAP search calls should have upstream escaping or parameterization')"
+    fail_msg: "CME-1318 FAILED — expected 'Zero matches — all LDAP search calls should have upstream escaping or parameterization'"
+    success_msg: "CME-1318 PASSED — LDAP Injection Prevention"
+  ignore_errors: true
+  register: cme_1318_assert_1
+  when: cme_1318_verify_1 is not skipped
+
+- name: "CME-1318 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "grep -rn 'dn_escape\\|escape_dn_chars\\|escapeDN\\|Encoder.LdapDistinguishedNameEncode' <app_source>/"
+  register: cme_1318_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1318 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1318_verify_2.stdout is search('DN escaping present for code paths that construct distinguished names from user input')"
+    fail_msg: "CME-1318 FAILED — expected 'DN escaping present for code paths that construct distinguished names from user input'"
+    success_msg: "CME-1318 PASSED — LDAP Injection Prevention"
+  ignore_errors: true
+  register: cme_1318_assert_2
+  when: cme_1318_verify_2 is not skipped
+
+- name: "CME-1318 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1318', 'control_name': 'LDAP Injection Prevention', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_1318_assert_0 is not defined or cme_1318_assert_0 is not failed) and (cme_1318_assert_1 is not defined or cme_1318_assert_1 is not failed) and (cme_1318_assert_2 is not defined or cme_1318_assert_2 is not failed)) and (cme_1318_assert_0 is defined or cme_1318_assert_1 is defined or cme_1318_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1318_assert_0 is defined and cme_1318_assert_0 is failed) | ternary(cme_1318_assert_0.msg | default(''), '')), ((cme_1318_assert_1 is defined and cme_1318_assert_1 is failed) | ternary(cme_1318_assert_1.msg | default(''), '')), ((cme_1318_assert_2 is defined and cme_1318_assert_2 is failed) | ternary(cme_1318_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

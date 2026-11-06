@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-1319: Deserialization Type Allowlisting
+
+# Set to true to skip this control
+cme_1319_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_1319_custom_remediation: false
+

@@ -1,25 +1,62 @@
 ---
 # CME-1306: XSS Prevention (Context-Aware Output Encoding)
-# Verification: Verify template engine auto-escaping is enabled and no raw/safe bypasses for user-controlled data
+# Verification: Use framework-specific static analysis to trace untrusted values to every server-rendered and client-side sink. Verify that each sink uses the encoder required by its final HTML, attribute, JavaScript, CSS, URL, SVG, or DOM context; that production template auto-escaping is enabled; and that raw or safe rendering APIs, dangerouslySetInnerHTML, innerHTML, document.write, and equivalent sinks are prohibited or independently reviewed and sanitized. Pair source analysis with application-specific dynamic tests covering HTML text, quoted and unquoted attributes, JavaScript strings, CSS, URLs, SVG, DOM insertion, encoded payloads, and mutation-XSS cases. The audit and test commands must cover all production rendering components and emit the exact PASS strings below; set each environment variable to the project's corresponding audit or test command.
 
+- name: "CME-1306 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1306_skip | default(false)
 
-- name: "CME-1306 | Run verification command"
+- name: "CME-1306 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'autoescape\\|AUTOESCAPE' <app_source>/"
+    cmd: "test -n \"$CME_XSS_SOURCE_AUDIT_COMMAND\" || { echo 'ERROR: set CME_XSS_SOURCE_AUDIT_COMMAND'; exit 2; }; output=$(sh -c \"$CME_XSS_SOURCE_AUDIT_COMMAND\") && test \"$output\" = 'PASS: all untrusted rendering sinks use context-correct encoding' && printf '%s\\n' \"$output\""
   register: cme_1306_verify_0
   changed_when: false
   failed_when: false
 
-- name: "CME-1306 | Assert control is active"
+- name: "CME-1306 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1306_verify_0.stdout is search('Auto-escaping enabled in template config')"
-    fail_msg: "CME-1306 FAILED — expected 'Auto-escaping enabled in template config'"
+      - "cme_1306_verify_0.stdout is search('PASS: all untrusted rendering sinks use context-correct encoding')"
+    fail_msg: "CME-1306 FAILED — expected 'PASS: all untrusted rendering sinks use context-correct encoding'"
     success_msg: "CME-1306 PASSED — XSS Prevention (Context-Aware Output Encoding)"
   ignore_errors: true
   register: cme_1306_assert_0
   when: cme_1306_verify_0 is not skipped
 
+- name: "CME-1306 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "test -n \"$CME_XSS_SERVER_TEST_COMMAND\" || { echo 'ERROR: set CME_XSS_SERVER_TEST_COMMAND'; exit 2; }; output=$(sh -c \"$CME_XSS_SERVER_TEST_COMMAND\") && test \"$output\" = 'PASS: server-rendered XSS payloads render as inert data' && printf '%s\\n' \"$output\""
+  register: cme_1306_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1306 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1306_verify_1.stdout is search('PASS: server-rendered XSS payloads render as inert data')"
+    fail_msg: "CME-1306 FAILED — expected 'PASS: server-rendered XSS payloads render as inert data'"
+    success_msg: "CME-1306 PASSED — XSS Prevention (Context-Aware Output Encoding)"
+  ignore_errors: true
+  register: cme_1306_assert_1
+  when: cme_1306_verify_1 is not skipped
+
+- name: "CME-1306 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "test -n \"$CME_XSS_CLIENT_TEST_COMMAND\" || { echo 'ERROR: set CME_XSS_CLIENT_TEST_COMMAND'; exit 2; }; output=$(sh -c \"$CME_XSS_CLIENT_TEST_COMMAND\") && test \"$output\" = 'PASS: client-side XSS payloads cannot reach executable DOM sinks' && printf '%s\\n' \"$output\""
+  register: cme_1306_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1306 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1306_verify_2.stdout is search('PASS: client-side XSS payloads cannot reach executable DOM sinks')"
+    fail_msg: "CME-1306 FAILED — expected 'PASS: client-side XSS payloads cannot reach executable DOM sinks'"
+    success_msg: "CME-1306 PASSED — XSS Prevention (Context-Aware Output Encoding)"
+  ignore_errors: true
+  register: cme_1306_assert_2
+  when: cme_1306_verify_2 is not skipped
+
 - name: "CME-1306 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1306', 'control_name': 'XSS Prevention (Context-Aware Output Encoding)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((cme_1306_assert_0 is defined and cme_1306_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_1306_assert_0 is defined) | ternary(cme_1306_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1306', 'control_name': 'XSS Prevention (Context-Aware Output Encoding)', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1306_assert_0 is not defined or cme_1306_assert_0 is not failed) and (cme_1306_assert_1 is not defined or cme_1306_assert_1 is not failed) and (cme_1306_assert_2 is not defined or cme_1306_assert_2 is not failed)) and (cme_1306_assert_0 is defined or cme_1306_assert_1 is defined or cme_1306_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1306_assert_0 is defined and cme_1306_assert_0 is failed) | ternary(cme_1306_assert_0.msg | default(''), '')), ((cme_1306_assert_1 is defined and cme_1306_assert_1 is failed) | ternary(cme_1306_assert_1.msg | default(''), '')), ((cme_1306_assert_2 is defined and cme_1306_assert_2 is failed) | ternary(cme_1306_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

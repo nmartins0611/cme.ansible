@@ -1,0 +1,119 @@
+---
+# CME-713: Read-Only Root Filesystem Enforcement
+# Verification: Verify container root filesystem is mounted read-only
+
+- name: "CME-713 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_713_skip | default(false)
+
+- name: "CME-713 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get pod <pod> -o jsonpath='{range .spec.containers[*]}{\"ro=\"}{.securityContext.readOnlyRootFilesystem}{\"\\n\"}{end}' 2>/dev/null | grep 'ro=' | grep -c -v 'ro=true'"
+  register: cme_713_verify_0
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-713 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_713_verify_0.stdout | trim == '0'"
+    fail_msg: "CME-713 FAILED — expected '0'"
+    success_msg: "CME-713 PASSED — Read-Only Root Filesystem Enforcement"
+  ignore_errors: true
+  register: cme_713_assert_0
+  when: cme_kubernetes_host | default(false) and cme_713_verify_0 is not skipped
+
+- name: "CME-713 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "podman inspect <ctr> --format '{{.HostConfig.ReadonlyRootfs}}'"
+  register: cme_713_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-713 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_713_verify_1.stdout is search('true')"
+    fail_msg: "CME-713 FAILED — expected 'true'"
+    success_msg: "CME-713 PASSED — Read-Only Root Filesystem Enforcement"
+  ignore_errors: true
+  register: cme_713_assert_1
+  when: ansible_os_family != 'Windows' and cme_713_verify_1 is not skipped
+
+- name: "CME-713 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "docker inspect <ctr> --format '{{.HostConfig.ReadonlyRootfs}}'"
+  register: cme_713_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-713 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_713_verify_2.stdout is search('true')"
+    fail_msg: "CME-713 FAILED — expected 'true'"
+    success_msg: "CME-713 PASSED — Read-Only Root Filesystem Enforcement"
+  ignore_errors: true
+  register: cme_713_assert_2
+  when: ansible_os_family != 'Windows' and cme_713_verify_2 is not skipped
+
+- name: "CME-713 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get pod <pod> -o jsonpath='{range .spec.containers[*].volumeMounts[*]}{.mountPath}{\"\\t\"}{.readOnly}{\"\\n\"}{end}' 2>/dev/null | grep -v 'true$' | grep -c -E '^/(usr|bin|sbin|lib|etc|opt|srv|var/www)'"
+  register: cme_713_verify_3
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-713 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_713_verify_3.stdout | trim == '0'"
+    fail_msg: "CME-713 FAILED — expected '0'"
+    success_msg: "CME-713 PASSED — Read-Only Root Filesystem Enforcement"
+  ignore_errors: true
+  register: cme_713_assert_3
+  when: cme_kubernetes_host | default(false) and cme_713_verify_3 is not skipped
+
+- name: "CME-713 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get clusterpolicy,constrainttemplate -o json 2>/dev/null | grep -c -i 'readOnlyRootFilesystem'"
+  register: cme_713_verify_4
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-713 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_713_verify_4.stdout is search('>=1')"
+    fail_msg: "CME-713 FAILED — expected '>=1'"
+    success_msg: "CME-713 PASSED — Read-Only Root Filesystem Enforcement"
+  ignore_errors: true
+  register: cme_713_assert_4
+  when: cme_kubernetes_host | default(false) and cme_713_verify_4 is not skipped
+
+- name: "CME-713 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl exec <pod> -c <ctr> -- sh -c 'touch /cme-write-test 2>&1' | grep -c -i 'read-only'"
+  register: cme_713_verify_5
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-713 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_713_verify_5.stdout | trim == '1'"
+    fail_msg: "CME-713 FAILED — expected '1'"
+    success_msg: "CME-713 PASSED — Read-Only Root Filesystem Enforcement"
+  ignore_errors: true
+  register: cme_713_assert_5
+  when: cme_kubernetes_host | default(false) and cme_713_verify_5 is not skipped
+
+- name: "CME-713 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-713', 'control_name': 'Read-Only Root Filesystem Enforcement', 'tactic': 'Harden', 'category': 'Container Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_713_assert_0 is not defined or cme_713_assert_0 is not failed) and (cme_713_assert_1 is not defined or cme_713_assert_1 is not failed) and (cme_713_assert_2 is not defined or cme_713_assert_2 is not failed) and (cme_713_assert_3 is not defined or cme_713_assert_3 is not failed) and (cme_713_assert_4 is not defined or cme_713_assert_4 is not failed) and (cme_713_assert_5 is not defined or cme_713_assert_5 is not failed)) and (cme_713_assert_0 is defined or cme_713_assert_1 is defined or cme_713_assert_2 is defined or cme_713_assert_3 is defined or cme_713_assert_4 is defined or cme_713_assert_5 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_713_assert_0 is defined and cme_713_assert_0 is failed) | ternary(cme_713_assert_0.msg | default(''), '')), ((cme_713_assert_1 is defined and cme_713_assert_1 is failed) | ternary(cme_713_assert_1.msg | default(''), '')), ((cme_713_assert_2 is defined and cme_713_assert_2 is failed) | ternary(cme_713_assert_2.msg | default(''), '')), ((cme_713_assert_3 is defined and cme_713_assert_3 is failed) | ternary(cme_713_assert_3.msg | default(''), '')), ((cme_713_assert_4 is defined and cme_713_assert_4 is failed) | ternary(cme_713_assert_4.msg | default(''), '')), ((cme_713_assert_5 is defined and cme_713_assert_5 is failed) | ternary(cme_713_assert_5.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

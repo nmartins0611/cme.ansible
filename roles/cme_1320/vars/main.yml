@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1320"
+cme_control_name: "Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)"
+cme_tactic: "Harden"
+cme_category: "Application Input Validation"
+cme_category_id: "application-input-validation"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "The attacker must find a code path where a user-controlled string reaches a format-specifier-interpreting function without compile-time or runtime neutralization \u2014 format-security compiler flags and parameterized APIs eliminate the most common paths, forcing the attacker to find an uncovered edge case or bypass the CI gate"}, {"metric": "C", "from": "H", "to": "L", "rationale": "Format string read primitives (%x, %s for stack/heap disclosure) are blocked because user input cannot inject format specifiers into printf-family calls \u2014 information disclosure is limited to what the application explicitly outputs"}]
+cme_cwe_relationships: ["CWE-134", "CWE-20"]
+cme_platforms: ["Any"]

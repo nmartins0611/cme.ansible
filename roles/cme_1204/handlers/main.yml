@@ -1,6 +1,2 @@
 ---
-- name: restart sshd
-  ansible.builtin.service:
-    name: sshd
-    state: restarted
-  listen: restart sshd
+# Handlers for CME-1204

@@ -1,6 +1,6 @@
 # CME Controls — Ansible Collection
 
-Compliance-as-code Ansible Collection for the **Common Mitigation Enumeration (CME)** taxonomy. Provides roles to verify and remediate 118 defensive security controls with deterministic CVSS vector attenuation scoring.
+Compliance-as-code Ansible Collection for the **Common Mitigation Enumeration (CME)** taxonomy. Provides roles to verify and remediate 139 defensive security controls with deterministic CVSS vector attenuation scoring.
 
 ## Installation
 
@@ -88,10 +88,10 @@ Profiles define which CME controls to apply. Located in `profiles/`:
 
 | Profile | Description |
 |---------|-------------|
-| `minimal` | High-confidence kernel, MAC, and crypto controls (25 controls) |
-| `rhel9_baseline` | Full remediable baseline for Red Hat systems |
-| `container_host` | Container runtime and syscall controls |
-| `full` | All 118 CME controls (includes verify-only) |
+| `minimal` | High-confidence kernel, MAC, and crypto controls (27 controls) |
+| `rhel9_baseline` | Full remediable baseline for Red Hat systems (63 controls) |
+| `container_host` | Container runtime and syscall controls (21 controls) |
+| `full` | All 139 CME controls (includes verify-only) |
 
 ### Custom profiles
 

@@ -1,8 +1,11 @@
 ---
 # CME-803: Account Lockout Policy (pam_faillock)
 # Remediation strategy: generic (review and customize for your environment)
-# Verification method: Check pam_faillock configuration
+# Verification method: Verify account lockout enforcement via pam_faillock (Linux) or Group Policy (Windows)
 
+- name: "CME-803 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_803_skip | default(false)
 
 - name: "CME-803 | Remediation requires environment-specific configuration"
   ansible.builtin.debug:

@@ -1,0 +1,101 @@
+---
+# CME-711: Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)
+# Verification: Verify admission controller is deployed and enforcing policies
+
+- name: "CME-711 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_711_skip | default(false)
+
+- name: "CME-711 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get constraint --no-headers 2>/dev/null | wc -l"
+  register: cme_711_verify_0
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-711 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_711_verify_0.stdout is search('>=1')"
+    fail_msg: "CME-711 FAILED — expected '>=1'"
+    success_msg: "CME-711 PASSED — Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)"
+  ignore_errors: true
+  register: cme_711_assert_0
+  when: cme_kubernetes_host | default(false) and cme_711_verify_0 is not skipped
+
+- name: "CME-711 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get clusterpolicy --no-headers 2>/dev/null | wc -l"
+  register: cme_711_verify_1
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-711 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_711_verify_1.stdout is search('>=1')"
+    fail_msg: "CME-711 FAILED — expected '>=1'"
+    success_msg: "CME-711 PASSED — Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)"
+  ignore_errors: true
+  register: cme_711_assert_1
+  when: cme_kubernetes_host | default(false) and cme_711_verify_1 is not skipped
+
+- name: "CME-711 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "oc get scc --no-headers 2>/dev/null | wc -l"
+  register: cme_711_verify_2
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-711 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_711_verify_2.stdout is search('>=1')"
+    fail_msg: "CME-711 FAILED — expected '>=1'"
+    success_msg: "CME-711 PASSED — Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)"
+  ignore_errors: true
+  register: cme_711_assert_2
+  when: cme_kubernetes_host | default(false) and cme_711_verify_2 is not skipped
+
+- name: "CME-711 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl get constraint -o jsonpath='{range .items[*]}{.spec.enforcementAction}{\"\\n\"}{end}' 2>/dev/null | grep -c -i 'deny'"
+  register: cme_711_verify_3
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-711 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_711_verify_3.stdout is search('>=1')"
+    fail_msg: "CME-711 FAILED — expected '>=1'"
+    success_msg: "CME-711 PASSED — Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)"
+  ignore_errors: true
+  register: cme_711_assert_3
+  when: cme_kubernetes_host | default(false) and cme_711_verify_3 is not skipped
+
+- name: "CME-711 | Run verification command (kubernetes)"
+  ansible.builtin.shell:
+    cmd: "kubectl run cme-test --image=busybox --restart=Never --dry-run=server --overrides='{\"spec\":{\"containers\":[{\"name\":\"test\",\"image\":\"busybox\",\"securityContext\":{\"privileged\":true}}]}}' 2>&1 | grep -c -i 'denied\\|forbidden\\|violated'"
+  register: cme_711_verify_4
+  changed_when: false
+  failed_when: false
+  when: cme_kubernetes_host | default(false)
+
+- name: "CME-711 | Assert control is active (kubernetes)"
+  ansible.builtin.assert:
+    that:
+      - "cme_711_verify_4.stdout is search('>=1')"
+    fail_msg: "CME-711 FAILED — expected '>=1'"
+    success_msg: "CME-711 PASSED — Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)"
+  ignore_errors: true
+  register: cme_711_assert_4
+  when: cme_kubernetes_host | default(false) and cme_711_verify_4 is not skipped
+
+- name: "CME-711 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-711', 'control_name': 'Admission Controller Policy Enforcement (OPA/Gatekeeper/Kyverno)', 'tactic': 'Harden', 'category': 'Container Isolation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_711_assert_0 is not defined or cme_711_assert_0 is not failed) and (cme_711_assert_1 is not defined or cme_711_assert_1 is not failed) and (cme_711_assert_2 is not defined or cme_711_assert_2 is not failed) and (cme_711_assert_3 is not defined or cme_711_assert_3 is not failed) and (cme_711_assert_4 is not defined or cme_711_assert_4 is not failed)) and (cme_711_assert_0 is defined or cme_711_assert_1 is defined or cme_711_assert_2 is defined or cme_711_assert_3 is defined or cme_711_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_711_assert_0 is defined and cme_711_assert_0 is failed) | ternary(cme_711_assert_0.msg | default(''), '')), ((cme_711_assert_1 is defined and cme_711_assert_1 is failed) | ternary(cme_711_assert_1.msg | default(''), '')), ((cme_711_assert_2 is defined and cme_711_assert_2 is failed) | ternary(cme_711_assert_2.msg | default(''), '')), ((cme_711_assert_3 is defined and cme_711_assert_3 is failed) | ternary(cme_711_assert_3.msg | default(''), '')), ((cme_711_assert_4 is defined and cme_711_assert_4 is failed) | ternary(cme_711_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

@@ -6,6 +6,6 @@ cme_category: "Cryptographic Controls"
 cme_category_id: "cryptographic-controls"
 cme_control_layer: "OS/Kernel"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "All crypto operations use validated, audited implementations"}]
-cme_cwe_relationships: ["CWE-327", "CWE-326", "CWE-328"]
-cme_platforms: ["RHEL 9", "RHEL 8"]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Without FIPS mode, system crypto libraries offer both validated and non-validated algorithm implementations \u2014 an attacker exploiting a protocol downgrade vulnerability can force negotiation to a non-validated, potentially weaker implementation (e.g., MD5-based HMAC, RC4 stream cipher, DES). With FIPS mode active, non-validated algorithms are removed from the kernel crypto API and userspace library provider lists entirely \u2014 the negotiation cannot select them because they do not exist in the available set. The attacker must find an exploitable flaw in the FIPS-validated implementation itself, which has undergone NIST CAVP testing and third-party lab validation. Does not increase complexity for vulnerabilities that do not involve cryptographic algorithm selection (memory corruption, logic bugs, injection)"}]
+cme_cwe_relationships: ["CWE-327", "CWE-326", "CWE-328", "CWE-757"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora", "Ubuntu 22.04", "Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022"]

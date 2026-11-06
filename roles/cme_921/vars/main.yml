@@ -1,0 +1,11 @@
+---
+cme_id: "CME-921"
+cme_control_name: "URL Request Path Canonicalization Before Authorization"
+cme_tactic: "Harden"
+cme_category: "Application Controls"
+cme_category_id: "application-controls"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Attacker can no longer bypass authorization using non-canonical URL forms (matrix parameters, double encoding, path segment equivalences, trailing characters); exploitation requires finding a bypass that survives full URI canonicalization before the authorization decision evaluates the request"}]
+cme_cwe_relationships: ["CWE-551", "CWE-41", "CWE-863", "CWE-696"]
+cme_platforms: ["Any"]

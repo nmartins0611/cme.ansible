@@ -2,10 +2,13 @@
 # CME-1314: Input Canonicalization Before Security Decision
 # Verification: Review application source code for canonicalization/normalization calls that execute before security-relevant comparisons (allowlist checks, denylist checks, policy evaluations). Verify that the canonicalized form — not the raw input — is used in all subsequent security decisions.
 
+- name: "CME-1314 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_1314_skip | default(false)
 
 - name: "CME-1314 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'urllib.parse\\|urlparse\\|URL.parse\\|new URL\\|InetAddress.getByName\\|normalize\\|canonicalize\\|realpath\\|resolve' <app_source>/"
+    cmd: "grep -rn 'urllib.parse\\|urlparse\\|URL.parse\\|new URL\\|InetAddress.getByName\\|canonicalize\\|NFC\\|NFKC\\|unicodedata.normalize\\|Normalizer.normalize\\|os.path.realpath\\|Path.*resolve' <app_source>/ | grep -i 'input\\|request\\|param\\|user\\|url\\|path\\|host\\|addr'"
   register: cme_1314_verify_0
   changed_when: false
   failed_when: false
@@ -13,8 +16,8 @@
 - name: "CME-1314 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1314_verify_0.stdout is search('Canonicalization calls present before security-relevant comparisons')"
-    fail_msg: "CME-1314 FAILED — expected 'Canonicalization calls present before security-relevant comparisons'"
+      - "cme_1314_verify_0.stdout is search('Canonicalization/normalization calls present in input-handling code paths that feed into security decisions')"
+    fail_msg: "CME-1314 FAILED — expected 'Canonicalization/normalization calls present in input-handling code paths that feed into security decisions'"
     success_msg: "CME-1314 PASSED — Input Canonicalization Before Security Decision"
   ignore_errors: true
   register: cme_1314_assert_0
@@ -22,7 +25,7 @@
 
 - name: "CME-1314 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "grep -rn 'allowlist\\|blocklist\\|denylist\\|whitelist\\|blacklist' <app_source>/ | head -20"
+    cmd: "grep -rn 'allowlist\\|blocklist\\|denylist\\|whitelist\\|blacklist' <app_source>/ | grep -i 'request\\|req\\.\\|params\\|raw\\|input\\|getParameter' | head -10"
   register: cme_1314_verify_1
   changed_when: false
   failed_when: false
@@ -30,13 +33,30 @@
 - name: "CME-1314 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_1314_verify_1.stdout is search('Security list checks should reference canonicalized/normalized values, not raw input')"
-    fail_msg: "CME-1314 FAILED — expected 'Security list checks should reference canonicalized/normalized values, not raw input'"
+      - "cme_1314_verify_1.stdout is search('Zero matches — security list checks should operate on canonicalized values, not raw request parameters')"
+    fail_msg: "CME-1314 FAILED — expected 'Zero matches — security list checks should operate on canonicalized values, not raw request parameters'"
     success_msg: "CME-1314 PASSED — Input Canonicalization Before Security Decision"
   ignore_errors: true
   register: cme_1314_assert_1
   when: cme_1314_verify_1 is not skipped
 
+- name: "CME-1314 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -s -o /dev/null -w '%{http_code}' '<app_endpoint>/%2e%2e/%2e%2e/etc/passwd' && echo ' ' && curl -s -o /dev/null -w '%{http_code}' '<app_endpoint>/../../etc/passwd'"
+  register: cme_1314_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-1314 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_1314_verify_2.stdout is search('Both requests return identical response codes [(]both blocked or both canonicalized and rejected[)]')"
+    fail_msg: "CME-1314 FAILED — expected 'Both requests return identical response codes (both blocked or both canonicalized and rejected)'"
+    success_msg: "CME-1314 PASSED — Input Canonicalization Before Security Decision"
+  ignore_errors: true
+  register: cme_1314_assert_2
+  when: cme_1314_verify_2 is not skipped
+
 - name: "CME-1314 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1314', 'control_name': 'Input Canonicalization Before Security Decision', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1314_assert_0 is not defined or cme_1314_assert_0 is not failed) and (cme_1314_assert_1 is not defined or cme_1314_assert_1 is not failed)) and (cme_1314_assert_0 is defined or cme_1314_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1314_assert_0 is defined and cme_1314_assert_0 is failed) | ternary(cme_1314_assert_0.msg | default(''), '')), ((cme_1314_assert_1 is defined and cme_1314_assert_1 is failed) | ternary(cme_1314_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-1314', 'control_name': 'Input Canonicalization Before Security Decision', 'tactic': 'Harden', 'category': 'Application Input Validation', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_1314_assert_0 is not defined or cme_1314_assert_0 is not failed) and (cme_1314_assert_1 is not defined or cme_1314_assert_1 is not failed) and (cme_1314_assert_2 is not defined or cme_1314_assert_2 is not failed)) and (cme_1314_assert_0 is defined or cme_1314_assert_1 is defined or cme_1314_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_1314_assert_0 is defined and cme_1314_assert_0 is failed) | ternary(cme_1314_assert_0.msg | default(''), '')), ((cme_1314_assert_1 is defined and cme_1314_assert_1 is failed) | ternary(cme_1314_assert_1.msg | default(''), '')), ((cme_1314_assert_2 is defined and cme_1314_assert_2 is failed) | ternary(cme_1314_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

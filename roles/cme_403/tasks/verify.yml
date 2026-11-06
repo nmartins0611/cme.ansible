@@ -1,11 +1,14 @@
 ---
 # CME-403: TLS 1.3 Enforcement
-# Verification: Verify minimum TLS version is 1.3
+# Verification: Verify TLS 1.2 is rejected and TLS 1.3 is the minimum accepted protocol version
 
+- name: "CME-403 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_403_skip | default(false)
 
 - name: "CME-403 | Run verification command (any)"
   ansible.builtin.shell:
-    cmd: "openssl s_client -connect localhost:443 -tls1_2 </dev/null 2>&1 | grep 'handshake failure'"
+    cmd: "openssl s_client -connect <host>:<port> -tls1_2 </dev/null 2>&1 | grep -ci 'handshake failure\\|alert protocol_version\\|no protocols available'"
   register: cme_403_verify_0
   changed_when: false
   failed_when: false
@@ -13,17 +16,52 @@
 - name: "CME-403 | Assert control is active (any)"
   ansible.builtin.assert:
     that:
-      - "cme_403_verify_0.stdout is search('handshake failure')"
-    fail_msg: "CME-403 FAILED — expected 'handshake failure'"
+      - "cme_403_verify_0.stdout is search('>=1')"
+    fail_msg: "CME-403 FAILED — expected '>=1'"
     success_msg: "CME-403 PASSED — TLS 1.3 Enforcement"
   ignore_errors: true
   register: cme_403_assert_0
   when: cme_403_verify_0 is not skipped
 
+- name: "CME-403 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "openssl s_client -connect <host>:<port> -tls1_3 </dev/null 2>&1 | grep -c 'TLSv1.3'"
+  register: cme_403_verify_1
+  changed_when: false
+  failed_when: false
+
+- name: "CME-403 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_403_verify_1.stdout is search('>=1')"
+    fail_msg: "CME-403 FAILED — expected '>=1'"
+    success_msg: "CME-403 PASSED — TLS 1.3 Enforcement"
+  ignore_errors: true
+  register: cme_403_assert_1
+  when: cme_403_verify_1 is not skipped
+
+- name: "CME-403 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "update-crypto-policies --show 2>/dev/null | grep -qE 'FUTURE|FIPS' && echo 'ok' || grep -rn 'ssl_protocols\\|SSLProtocol\\|sslEnabledProtocols' /etc/nginx/ /etc/httpd/ 2>/dev/null | grep -ci 'TLSv1.3'"
+  register: cme_403_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-403 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_403_verify_2.stdout is search('>=1')"
+    fail_msg: "CME-403 FAILED — expected '>=1'"
+    success_msg: "CME-403 PASSED — TLS 1.3 Enforcement"
+  ignore_errors: true
+  register: cme_403_assert_2
+  when: ansible_os_family != 'Windows' and cme_403_verify_2 is not skipped
+
 - name: "CME-403 | Run verification command (windows)"
   ansible.windows.win_shell:
-    cmd: "[Net.ServicePointManager]::SecurityProtocol -band [Net.SecurityProtocolType]::Tls13"
-  register: cme_403_verify_1
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.2\\Server' -Name Enabled -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Enabled"
+  register: cme_403_verify_3
   changed_when: false
   failed_when: false
   when: ansible_os_family == 'Windows'
@@ -31,13 +69,31 @@
 - name: "CME-403 | Assert control is active (windows)"
   ansible.builtin.assert:
     that:
-      - "cme_403_verify_1.stdout is search('Tls13')"
-    fail_msg: "CME-403 FAILED — expected 'Tls13'"
+      - "cme_403_verify_3.stdout | trim == '0'"
+    fail_msg: "CME-403 FAILED — expected '0'"
     success_msg: "CME-403 PASSED — TLS 1.3 Enforcement"
   ignore_errors: true
-  register: cme_403_assert_1
-  when: ansible_os_family == 'Windows' and cme_403_verify_1 is not skipped
+  register: cme_403_assert_3
+  when: ansible_os_family == 'Windows' and cme_403_verify_3 is not skipped
+
+- name: "CME-403 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.3\\Server' -Name Enabled -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Enabled"
+  register: cme_403_verify_4
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-403 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_403_verify_4.stdout | trim == '1'"
+    fail_msg: "CME-403 FAILED — expected '1'"
+    success_msg: "CME-403 PASSED — TLS 1.3 Enforcement"
+  ignore_errors: true
+  register: cme_403_assert_4
+  when: ansible_os_family == 'Windows' and cme_403_verify_4 is not skipped
 
 - name: "CME-403 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-403', 'control_name': 'TLS 1.3 Enforcement', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Network', 'confidence': 'High', 'status': ((((cme_403_assert_0 is not defined or cme_403_assert_0 is not failed) and (cme_403_assert_1 is not defined or cme_403_assert_1 is not failed)) and (cme_403_assert_0 is defined or cme_403_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_403_assert_0 is defined and cme_403_assert_0 is failed) | ternary(cme_403_assert_0.msg | default(''), '')), ((cme_403_assert_1 is defined and cme_403_assert_1 is failed) | ternary(cme_403_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-403', 'control_name': 'TLS 1.3 Enforcement', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Network', 'confidence': 'High', 'status': ((((cme_403_assert_0 is not defined or cme_403_assert_0 is not failed) and (cme_403_assert_1 is not defined or cme_403_assert_1 is not failed) and (cme_403_assert_2 is not defined or cme_403_assert_2 is not failed) and (cme_403_assert_3 is not defined or cme_403_assert_3 is not failed) and (cme_403_assert_4 is not defined or cme_403_assert_4 is not failed)) and (cme_403_assert_0 is defined or cme_403_assert_1 is defined or cme_403_assert_2 is defined or cme_403_assert_3 is defined or cme_403_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_403_assert_0 is defined and cme_403_assert_0 is failed) | ternary(cme_403_assert_0.msg | default(''), '')), ((cme_403_assert_1 is defined and cme_403_assert_1 is failed) | ternary(cme_403_assert_1.msg | default(''), '')), ((cme_403_assert_2 is defined and cme_403_assert_2 is failed) | ternary(cme_403_assert_2.msg | default(''), '')), ((cme_403_assert_3 is defined and cme_403_assert_3 is failed) | ternary(cme_403_assert_3.msg | default(''), '')), ((cme_403_assert_4 is defined and cme_403_assert_4 is failed) | ternary(cme_403_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

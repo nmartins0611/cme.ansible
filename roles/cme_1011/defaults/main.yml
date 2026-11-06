@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-1011: Kubernetes API Server Audit Policy
+
+# Set to true to skip this control
+cme_1011_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_1011_custom_remediation: false
+

@@ -1,0 +1,11 @@
+---
+cme_id: "CME-408"
+cme_control_name: "System-wide TLS/Crypto Policy Enforcement"
+cme_tactic: "Harden"
+cme_category: "Cryptographic Controls"
+cme_category_id: "cryptographic-controls"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "MitM requires bypassing system-enforced minimum TLS version and cipher suite restrictions; downgrade attacks to weak protocols (SSLv3, TLS 1.0) or export ciphers are blocked at the OS library layer before reaching the application"}, {"metric": "C", "from": "H", "to": "L", "rationale": "Traffic cannot be decrypted via weak cipher downgrade or protocol rollback; system policy enforces strong cipher suites across all applications"}]
+cme_cwe_relationships: ["CWE-295", "CWE-327", "CWE-326", "CWE-757"]
+cme_platforms: ["RHEL 9", "RHEL 10", "Fedora", "Windows Server 2019", "Windows Server 2022"]

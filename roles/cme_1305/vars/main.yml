@@ -6,6 +6,6 @@ cme_category: "Application Input Validation"
 cme_category_id: "application-input-validation"
 cme_control_layer: "Application"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "SQL injection payloads treated as data, not code; parameterization enforced"}, {"metric": "C", "from": "H", "to": "L", "rationale": "Cannot extract data via UNION/blind SQL injection"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Cannot modify or delete database records via injection"}]
+cme_cvss_vector_impacts: [{"metric": "C", "from": "H", "to": "L", "rationale": "When every database boundary binds untrusted values and strictly maps non-bindable SQL elements, attacker input cannot alter query structure to perform UNION, error-based, stacked, or blind extraction. Low confidentiality impact remains possible through data returned by the application's intended query behavior. This attenuation requires complete coverage of direct queries, ORM escape hatches, stored procedures, and legacy data-access paths."}, {"metric": "I", "from": "H", "to": "L", "rationale": "When every database boundary binds untrusted values and strictly maps non-bindable SQL elements, attacker input cannot inject UPDATE, DELETE, DDL, or stacked statements. Low integrity impact remains possible through modifications permitted by the application's intended operations. This attenuation requires complete coverage of direct queries, ORM escape hatches, stored procedures, and legacy data-access paths."}]
 cme_cwe_relationships: ["CWE-89"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_platforms: ["Any"]

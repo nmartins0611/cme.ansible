@@ -1,0 +1,11 @@
+---
+cme_id: "CME-712"
+cme_control_name: "Container Image Signing and Provenance Verification (Cosign/Sigstore)"
+cme_tactic: "Harden"
+cme_category: "Container Isolation"
+cme_category_id: "container-isolation"
+cme_control_layer: "Application"
+cme_confidence: "High"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Attacker must forge a valid cryptographic signature or compromise the signing key to inject a malicious container image; simply pushing to a registry is insufficient"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Unsigned or tampered images are rejected at admission; modifications to images after signing are detected and blocked"}]
+cme_cwe_relationships: ["CWE-345", "CWE-494", "CWE-829"]
+cme_platforms: ["Kubernetes 1.25+", "OpenShift 4.12+", "Podman"]

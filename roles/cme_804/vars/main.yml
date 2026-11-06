@@ -6,6 +6,6 @@ cme_category: "Credential Hardening"
 cme_category_id: "credential-hardening"
 cme_control_layer: "Identity"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Password brute force impossible; must compromise private key"}, {"metric": "PR", "from": "N", "to": "H", "rationale": "Requires possession of authorized private key"}]
-cme_cwe_relationships: ["CWE-287", "CWE-521"]
-cme_platforms: ["RHEL 9", "RHEL 8", "Ubuntu 24.04"]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "With password authentication enabled, attackers use standard brute-force tools (Hydra, Medusa) against SSH with publicly available credential dumps \u2014 attack complexity is Low. With key-only authentication, the attacker must obtain the target's private key through a separate compromise: stealing from a developer workstation, extracting from CI/CD secrets, compromising a jump host with agent forwarding, or insider access. Each path requires a multi-step attack chain with preconditions that raise complexity from trivial credential guessing to targeted key theft"}]
+cme_cwe_relationships: ["CWE-287", "CWE-307", "CWE-521"]
+cme_platforms: ["RHEL 8", "RHEL 9", "RHEL 10", "Fedora", "Ubuntu 24.04", "macOS", "Windows Server 2019", "Windows Server 2022"]

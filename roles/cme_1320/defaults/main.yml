@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-1320: Format-String-Safe API Enforcement (Compile-Time and Runtime Format Validation)
+
+# Set to true to skip this control
+cme_1320_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_1320_custom_remediation: false
+

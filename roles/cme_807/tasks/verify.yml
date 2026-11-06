@@ -2,6 +2,9 @@
 # CME-807: Session Lifetime and Idle Timeout Enforcement
 # Verification: Verify that authenticated sessions have both absolute lifetime limits and idle timeouts configured, and that logout explicitly invalidates the server-side session
 
+- name: "CME-807 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_807_skip | default(false)
 
 - name: "CME-807 | Run verification command (any)"
   ansible.builtin.shell:
@@ -82,8 +85,8 @@
 - name: "CME-807 | Assert control is active (windows)"
   ansible.builtin.assert:
     that:
-      - "cme_807_verify_4.stdout is search('InactivityTimeoutSecs set to 900 or less [(]15 minutes[)]')"
-    fail_msg: "CME-807 FAILED — expected 'InactivityTimeoutSecs set to 900 or less (15 minutes)'"
+      - "cme_807_verify_4.stdout is search('<=900')"
+    fail_msg: "CME-807 FAILED — expected '<=900'"
     success_msg: "CME-807 PASSED — Session Lifetime and Idle Timeout Enforcement"
   ignore_errors: true
   register: cme_807_assert_4
@@ -91,4 +94,4 @@
 
 - name: "CME-807 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-807', 'control_name': 'Session Lifetime and Idle Timeout Enforcement', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'High', 'status': ((((cme_807_assert_0 is not defined or cme_807_assert_0 is not failed) and (cme_807_assert_1 is not defined or cme_807_assert_1 is not failed) and (cme_807_assert_2 is not defined or cme_807_assert_2 is not failed) and (cme_807_assert_3 is not defined or cme_807_assert_3 is not failed) and (cme_807_assert_4 is not defined or cme_807_assert_4 is not failed)) and (cme_807_assert_0 is defined or cme_807_assert_1 is defined or cme_807_assert_2 is defined or cme_807_assert_3 is defined or cme_807_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_807_assert_0 is defined and cme_807_assert_0 is failed) | ternary(cme_807_assert_0.msg | default(''), '')), ((cme_807_assert_1 is defined and cme_807_assert_1 is failed) | ternary(cme_807_assert_1.msg | default(''), '')), ((cme_807_assert_2 is defined and cme_807_assert_2 is failed) | ternary(cme_807_assert_2.msg | default(''), '')), ((cme_807_assert_3 is defined and cme_807_assert_3 is failed) | ternary(cme_807_assert_3.msg | default(''), '')), ((cme_807_assert_4 is defined and cme_807_assert_4 is failed) | ternary(cme_807_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-807', 'control_name': 'Session Lifetime and Idle Timeout Enforcement', 'tactic': 'Harden', 'category': 'Credential Hardening', 'control_layer': 'Identity', 'confidence': 'Medium', 'status': ((((cme_807_assert_0 is not defined or cme_807_assert_0 is not failed) and (cme_807_assert_1 is not defined or cme_807_assert_1 is not failed) and (cme_807_assert_2 is not defined or cme_807_assert_2 is not failed) and (cme_807_assert_3 is not defined or cme_807_assert_3 is not failed) and (cme_807_assert_4 is not defined or cme_807_assert_4 is not failed)) and (cme_807_assert_0 is defined or cme_807_assert_1 is defined or cme_807_assert_2 is defined or cme_807_assert_3 is defined or cme_807_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_807_assert_0 is defined and cme_807_assert_0 is failed) | ternary(cme_807_assert_0.msg | default(''), '')), ((cme_807_assert_1 is defined and cme_807_assert_1 is failed) | ternary(cme_807_assert_1.msg | default(''), '')), ((cme_807_assert_2 is defined and cme_807_assert_2 is failed) | ternary(cme_807_assert_2.msg | default(''), '')), ((cme_807_assert_3 is defined and cme_807_assert_3 is failed) | ternary(cme_807_assert_3.msg | default(''), '')), ((cme_807_assert_4 is defined and cme_807_assert_4 is failed) | ternary(cme_807_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

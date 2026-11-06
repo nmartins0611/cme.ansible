@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1319"
+cme_control_name: "Deserialization Type Allowlisting"
+cme_tactic: "Harden"
+cme_category: "Application Input Validation"
+cme_category_id: "application-input-validation"
+cme_control_layer: "Application"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Requires object injection AND gadget chain AND type allowlist bypass; allowlisting blocks known gadgets"}, {"metric": "I", "from": "H", "to": "L", "rationale": "Prevents RCE from deserialization by blocking instantiation of dangerous classes"}, {"metric": "C", "from": "H", "to": "L", "rationale": "Prevents data extraction via deserialization side effects; type restrictions limit object graph"}]
+cme_cwe_relationships: ["CWE-502", "CWE-915", "CWE-20"]
+cme_platforms: ["Any"]

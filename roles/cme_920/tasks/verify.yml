@@ -1,0 +1,101 @@
+---
+# CME-920: Database Least-Privilege Access Control
+# Verification: Verify application database accounts have no superuser, DDL, or GRANT privileges
+
+- name: "CME-920 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_920_skip | default(false)
+
+- name: "CME-920 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "psql -h localhost -U <app_user> -c \"SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname='<app_user>'\""
+  register: cme_920_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-920 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_920_verify_0.stdout is search('f|f|f')"
+    fail_msg: "CME-920 FAILED — expected 'f|f|f'"
+    success_msg: "CME-920 PASSED — Database Least-Privilege Access Control"
+  ignore_errors: true
+  register: cme_920_assert_0
+  when: ansible_os_family != 'Windows' and cme_920_verify_0 is not skipped
+
+- name: "CME-920 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "psql -h localhost -U <app_user> -c \"SELECT grantor, privilege_type FROM information_schema.role_table_grants WHERE grantee='<app_user>'\" | grep -iE 'create|drop|alter|grant'"
+  register: cme_920_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-920 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_920_verify_1.stdout is search('')"
+    fail_msg: "CME-920 FAILED — expected ''"
+    success_msg: "CME-920 PASSED — Database Least-Privilege Access Control"
+  ignore_errors: true
+  register: cme_920_assert_1
+  when: ansible_os_family != 'Windows' and cme_920_verify_1 is not skipped
+
+- name: "CME-920 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Invoke-Sqlcmd -Query \"SELECT IS_SRVROLEMEMBER('sysadmin', '<app_user>')\""
+  register: cme_920_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-920 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_920_verify_2.stdout | trim == '0'"
+    fail_msg: "CME-920 FAILED — expected '0'"
+    success_msg: "CME-920 PASSED — Database Least-Privilege Access Control"
+  ignore_errors: true
+  register: cme_920_assert_2
+  when: ansible_os_family == 'Windows' and cme_920_verify_2 is not skipped
+
+- name: "CME-920 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Invoke-Sqlcmd -Query \"SELECT dp.permission_name FROM sys.database_permissions dp JOIN sys.database_principals pr ON dp.grantee_principal_id = pr.principal_id WHERE pr.name = '<app_user>' AND dp.permission_name IN ('ALTER','CREATE','CONTROL')\""
+  register: cme_920_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-920 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_920_verify_3.stdout is search('[(]0 rows affected[)]')"
+    fail_msg: "CME-920 FAILED — expected '(0 rows affected)'"
+    success_msg: "CME-920 PASSED — Database Least-Privilege Access Control"
+  ignore_errors: true
+  register: cme_920_assert_3
+  when: ansible_os_family == 'Windows' and cme_920_verify_3 is not skipped
+
+- name: "CME-920 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "mysql -h localhost -u <app_user> -e \"SHOW GRANTS FOR CURRENT_USER()\" | grep -iE 'ALL PRIVILEGES|SUPER|CREATE|DROP|ALTER|GRANT'"
+  register: cme_920_verify_4
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-920 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_920_verify_4.stdout is search('')"
+    fail_msg: "CME-920 FAILED — expected ''"
+    success_msg: "CME-920 PASSED — Database Least-Privilege Access Control"
+  ignore_errors: true
+  register: cme_920_assert_4
+  when: ansible_os_family != 'Windows' and cme_920_verify_4 is not skipped
+
+- name: "CME-920 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-920', 'control_name': 'Database Least-Privilege Access Control', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'High', 'status': ((((cme_920_assert_0 is not defined or cme_920_assert_0 is not failed) and (cme_920_assert_1 is not defined or cme_920_assert_1 is not failed) and (cme_920_assert_2 is not defined or cme_920_assert_2 is not failed) and (cme_920_assert_3 is not defined or cme_920_assert_3 is not failed) and (cme_920_assert_4 is not defined or cme_920_assert_4 is not failed)) and (cme_920_assert_0 is defined or cme_920_assert_1 is defined or cme_920_assert_2 is defined or cme_920_assert_3 is defined or cme_920_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_920_assert_0 is defined and cme_920_assert_0 is failed) | ternary(cme_920_assert_0.msg | default(''), '')), ((cme_920_assert_1 is defined and cme_920_assert_1 is failed) | ternary(cme_920_assert_1.msg | default(''), '')), ((cme_920_assert_2 is defined and cme_920_assert_2 is failed) | ternary(cme_920_assert_2.msg | default(''), '')), ((cme_920_assert_3 is defined and cme_920_assert_3 is failed) | ternary(cme_920_assert_3.msg | default(''), '')), ((cme_920_assert_4 is defined and cme_920_assert_4 is failed) | ternary(cme_920_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

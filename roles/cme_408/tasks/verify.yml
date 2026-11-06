@@ -1,0 +1,101 @@
+---
+# CME-408: System-wide TLS/Crypto Policy Enforcement
+# Verification: Verify system-wide crypto policy enforces modern TLS versions and strong cipher suites
+
+- name: "CME-408 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_408_skip | default(false)
+
+- name: "CME-408 | Run verification command (rhel)"
+  ansible.builtin.shell:
+    cmd: "update-crypto-policies --show"
+  register: cme_408_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'RedHat'
+
+- name: "CME-408 | Assert control is active (rhel)"
+  ansible.builtin.assert:
+    that:
+      - "cme_408_verify_0.stdout is search('DEFAULT, FUTURE, or FIPS [(]not LEGACY[)]')"
+    fail_msg: "CME-408 FAILED — expected 'DEFAULT, FUTURE, or FIPS (not LEGACY)'"
+    success_msg: "CME-408 PASSED — System-wide TLS/Crypto Policy Enforcement"
+  ignore_errors: true
+  register: cme_408_assert_0
+  when: ansible_os_family == 'RedHat' and cme_408_verify_0 is not skipped
+
+- name: "CME-408 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "openssl s_client -connect localhost:443 -tls1 </dev/null 2>&1 | grep -i 'protocol\\|error'"
+  register: cme_408_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-408 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_408_verify_1.stdout is search('Connection refused or protocol error — TLS 1.0 rejected by system policy')"
+    fail_msg: "CME-408 FAILED — expected 'Connection refused or protocol error — TLS 1.0 rejected by system policy'"
+    success_msg: "CME-408 PASSED — System-wide TLS/Crypto Policy Enforcement"
+  ignore_errors: true
+  register: cme_408_assert_1
+  when: ansible_os_family != 'Windows' and cme_408_verify_1 is not skipped
+
+- name: "CME-408 | Run verification command (rhel)"
+  ansible.builtin.shell:
+    cmd: "update-crypto-policies --check"
+  register: cme_408_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'RedHat'
+
+- name: "CME-408 | Assert control is active (rhel)"
+  ansible.builtin.assert:
+    that:
+      - "cme_408_verify_2.stdout is search('The configured policy matches the generated policy')"
+    fail_msg: "CME-408 FAILED — expected 'The configured policy matches the generated policy'"
+    success_msg: "CME-408 PASSED — System-wide TLS/Crypto Policy Enforcement"
+  ignore_errors: true
+  register: cme_408_assert_2
+  when: ansible_os_family == 'RedHat' and cme_408_verify_2 is not skipped
+
+- name: "CME-408 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Server' -Name Enabled -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Enabled"
+  register: cme_408_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-408 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_408_verify_3.stdout is search('0 — TLS 1.0 disabled on server side')"
+    fail_msg: "CME-408 FAILED — expected '0 — TLS 1.0 disabled on server side'"
+    success_msg: "CME-408 PASSED — System-wide TLS/Crypto Policy Enforcement"
+  ignore_errors: true
+  register: cme_408_assert_3
+  when: ansible_os_family == 'Windows' and cme_408_verify_3 is not skipped
+
+- name: "CME-408 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-TlsCipherSuite | Where-Object {$_.Name -match 'RC4|DES|NULL|EXPORT'} | Measure-Object | Select-Object -ExpandProperty Count"
+  register: cme_408_verify_4
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-408 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_408_verify_4.stdout is search('0 — no weak cipher suites enabled')"
+    fail_msg: "CME-408 FAILED — expected '0 — no weak cipher suites enabled'"
+    success_msg: "CME-408 PASSED — System-wide TLS/Crypto Policy Enforcement"
+  ignore_errors: true
+  register: cme_408_assert_4
+  when: ansible_os_family == 'Windows' and cme_408_verify_4 is not skipped
+
+- name: "CME-408 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-408', 'control_name': 'System-wide TLS/Crypto Policy Enforcement', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_408_assert_0 is not defined or cme_408_assert_0 is not failed) and (cme_408_assert_1 is not defined or cme_408_assert_1 is not failed) and (cme_408_assert_2 is not defined or cme_408_assert_2 is not failed) and (cme_408_assert_3 is not defined or cme_408_assert_3 is not failed) and (cme_408_assert_4 is not defined or cme_408_assert_4 is not failed)) and (cme_408_assert_0 is defined or cme_408_assert_1 is defined or cme_408_assert_2 is defined or cme_408_assert_3 is defined or cme_408_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_408_assert_0 is defined and cme_408_assert_0 is failed) | ternary(cme_408_assert_0.msg | default(''), '')), ((cme_408_assert_1 is defined and cme_408_assert_1 is failed) | ternary(cme_408_assert_1.msg | default(''), '')), ((cme_408_assert_2 is defined and cme_408_assert_2 is failed) | ternary(cme_408_assert_2.msg | default(''), '')), ((cme_408_assert_3 is defined and cme_408_assert_3 is failed) | ternary(cme_408_assert_3.msg | default(''), '')), ((cme_408_assert_4 is defined and cme_408_assert_4 is failed) | ternary(cme_408_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

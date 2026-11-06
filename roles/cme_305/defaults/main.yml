@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-305: macOS System Integrity Protection (SIP)
+
+# Set to true to skip this control
+cme_305_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_305_custom_remediation: false
+

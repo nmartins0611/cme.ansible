@@ -7,5 +7,5 @@ cme_category_id: "application-controls"
 cme_control_layer: "Application"
 cme_confidence: "High"
 cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "The anti-CSRF token is a per-session or per-request cryptographic random value that the attacker cannot predict or obtain cross-origin (blocked by same-origin policy). Exploitation now requires a separate vulnerability (XSS, subdomain takeover) to extract the token, transforming a trivial cross-site form submission into a multi-step attack chain."}]
-cme_cwe_relationships: ["CWE-940", "CWE-352"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_cwe_relationships: ["CWE-352", "CWE-940", "CWE-1275"]
+cme_platforms: ["Any"]

@@ -2,8 +2,11 @@
 # CME-702: Linux Namespaces (User, PID, Network, Mount)
 # Verification: Check process namespace isolation
 
+- name: "CME-702 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_702_skip | default(false)
 
-- name: "CME-702 | Run verification command"
+- name: "CME-702 | Run verification command (linux)"
   ansible.builtin.shell:
     cmd: "ls -la /proc/<pid>/ns/"
   register: cme_702_verify_0
@@ -11,7 +14,7 @@
   failed_when: false
   when: ansible_os_family != 'Windows'
 
-- name: "CME-702 | Assert control is active"
+- name: "CME-702 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
       - "cme_702_verify_0.stdout is search('user mnt pid net')"
@@ -21,6 +24,60 @@
   register: cme_702_assert_0
   when: ansible_os_family != 'Windows' and cme_702_verify_0 is not skipped
 
+- name: "CME-702 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "lsns -t pid -t net -t mnt -t user --no-headings | wc -l"
+  register: cme_702_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-702 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_702_verify_1.stdout is search('>1 [(]multiple namespaces in use beyond init[)]')"
+    fail_msg: "CME-702 FAILED — expected '>1 (multiple namespaces in use beyond init)'"
+    success_msg: "CME-702 PASSED — Linux Namespaces (User, PID, Network, Mount)"
+  ignore_errors: true
+  register: cme_702_assert_1
+  when: ansible_os_family != 'Windows' and cme_702_verify_1 is not skipped
+
+- name: "CME-702 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "test \"$(readlink /proc/<pid>/ns/user)\" != \"$(readlink /proc/1/ns/user)\" && echo 'PASS: separate user namespace'"
+  register: cme_702_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-702 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_702_verify_2.stdout is search('PASS: separate user namespace')"
+    fail_msg: "CME-702 FAILED — expected 'PASS: separate user namespace'"
+    success_msg: "CME-702 PASSED — Linux Namespaces (User, PID, Network, Mount)"
+  ignore_errors: true
+  register: cme_702_assert_2
+  when: ansible_os_family != 'Windows' and cme_702_verify_2 is not skipped
+
+- name: "CME-702 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "cat /proc/sys/user/max_user_namespaces"
+  register: cme_702_verify_3
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-702 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_702_verify_3.stdout is search('>0 [(]user namespaces enabled[)]')"
+    fail_msg: "CME-702 FAILED — expected '>0 (user namespaces enabled)'"
+    success_msg: "CME-702 PASSED — Linux Namespaces (User, PID, Network, Mount)"
+  ignore_errors: true
+  register: cme_702_assert_3
+  when: ansible_os_family != 'Windows' and cme_702_verify_3 is not skipped
+
 - name: "CME-702 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-702', 'control_name': 'Linux Namespaces (User, PID, Network, Mount)', 'tactic': 'Isolate', 'category': 'Container Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((cme_702_assert_0 is defined and cme_702_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_702_assert_0 is defined) | ternary(cme_702_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-702', 'control_name': 'Linux Namespaces (User, PID, Network, Mount)', 'tactic': 'Isolate', 'category': 'Container Isolation', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_702_assert_0 is not defined or cme_702_assert_0 is not failed) and (cme_702_assert_1 is not defined or cme_702_assert_1 is not failed) and (cme_702_assert_2 is not defined or cme_702_assert_2 is not failed) and (cme_702_assert_3 is not defined or cme_702_assert_3 is not failed)) and (cme_702_assert_0 is defined or cme_702_assert_1 is defined or cme_702_assert_2 is defined or cme_702_assert_3 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_702_assert_0 is defined and cme_702_assert_0 is failed) | ternary(cme_702_assert_0.msg | default(''), '')), ((cme_702_assert_1 is defined and cme_702_assert_1 is failed) | ternary(cme_702_assert_1.msg | default(''), '')), ((cme_702_assert_2 is defined and cme_702_assert_2 is failed) | ternary(cme_702_assert_2.msg | default(''), '')), ((cme_702_assert_3 is defined and cme_702_assert_3 is failed) | ternary(cme_702_assert_3.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

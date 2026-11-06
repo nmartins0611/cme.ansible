@@ -1,0 +1,11 @@
+---
+cme_id: "CME-1013"
+cme_control_name: "USBGuard — USB Device Access Control"
+cme_tactic: "Detect"
+cme_category: "Runtime Detection"
+cme_category_id: "runtime-detection"
+cme_control_layer: "OS/Kernel"
+cme_confidence: "Medium"
+cme_cvss_vector_impacts: [{"metric": "AV", "from": "P", "to": "L", "rationale": "Physical access required but mitigated; unauthorized USB devices blocked at kernel level"}, {"metric": "AC", "from": "L", "to": "H", "rationale": "Requires authorized USB device matching policy; rogue devices auto-blocked"}]
+cme_cwe_relationships: ["CWE-1299", "CWE-1188"]
+cme_platforms: ["RHEL 8+", "Fedora", "Debian 10+", "Ubuntu 20.04+"]

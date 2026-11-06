@@ -1,0 +1,22 @@
+---
+# CME-408: System-wide TLS/Crypto Policy Enforcement
+
+- name: "CME-408 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_408_skip | default(false)
+
+- name: "CME-408 | Check current crypto policy"
+  ansible.builtin.command:
+    cmd: update-crypto-policies --show
+  register: cme_408_current_policy
+  changed_when: false
+  when: ansible_os_family == 'RedHat'
+
+- name: "CME-408 | Set system crypto policy"
+  ansible.builtin.command:
+    cmd: "update-crypto-policies --set {{ cme_408_crypto_policy | default('DEFAULT, FUTURE, or FIPS (not LEGACY)') }}"
+  changed_when: true
+  when: ansible_os_family == 'RedHat' and (cme_408_current_policy.stdout | default('') | trim) != (cme_408_crypto_policy | default('DEFAULT, FUTURE, or FIPS (not LEGACY)'))
+
+- name: "CME-408 | Verify after remediation"
+  ansible.builtin.include_tasks: verify.yml

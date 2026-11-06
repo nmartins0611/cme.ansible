@@ -6,6 +6,6 @@ cme_category: "Application Input Validation"
 cme_category_id: "application-input-validation"
 cme_control_layer: "Application"
 cme_confidence: "Medium"
-cme_cvss_vector_impacts: [{"metric": "C", "from": "H", "to": "L", "rationale": "Cannot reach internal services, cloud metadata, or local files via SSRF"}, {"metric": "AC", "from": "L", "to": "H", "rationale": "Destination allowlist blocks common SSRF bypass techniques"}]
+cme_cvss_vector_impacts: [{"metric": "C", "from": "H", "to": "L", "rationale": "A correctly enforced destination allowlist prevents the application from retrieving high-value data from internal services, cloud metadata endpoints, and local files. Low confidentiality impact remains possible through data exposed by an explicitly permitted destination or through limited information disclosed by rejection and timing behavior. This attenuation applies only when address validation is bound to the connection and repeated for every redirect."}]
 cme_cwe_relationships: ["CWE-918"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_platforms: ["Any"]

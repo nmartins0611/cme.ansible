@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-121: SLAB Freelist Hardening (Freelist Randomization and Integrity)
+
+# Set to true to skip this control
+cme_121_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_121_custom_remediation: false
+

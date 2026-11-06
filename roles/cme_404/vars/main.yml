@@ -6,6 +6,6 @@ cme_category: "Cryptographic Controls"
 cme_category_id: "cryptographic-controls"
 cme_control_layer: "Application"
 cme_confidence: "Medium"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "MitM requires compromising the specific pinned certificate, not just any CA"}]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Without pinning, a network attacker who compromises any trusted CA (or obtains a misissued certificate from any CA in the default trust store) can present a validly-signed certificate and complete the TLS handshake \u2014 the client has no way to distinguish the rogue cert from the legitimate one. With pinning, the client compares the presented certificate's public key hash against the pinned set and rejects mismatches regardless of CA signature validity. The attacker must compromise the specific pinned private key, which is a fundamentally harder target than any-of-hundreds-of-CAs. Does not protect against compromise of the pinned key itself, and requires correct pin rotation to avoid self-inflicted outages"}]
 cme_cwe_relationships: ["CWE-295"]
-cme_platforms: ["Any"]
+cme_platforms: ["Android", "iOS", "RHEL 8", "RHEL 9", "RHEL 10", "Any"]

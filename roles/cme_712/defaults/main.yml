@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-712: Container Image Signing and Provenance Verification (Cosign/Sigstore)
+
+# Set to true to skip this control
+cme_712_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_712_custom_remediation: false
+

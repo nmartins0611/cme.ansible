@@ -1,11 +1,14 @@
 ---
 # CME-405: DNSSEC Validation
-# Verification: Verify DNSSEC validation is enabled in resolver
+# Verification: Verify DNSSEC validation is enabled in the local resolver and that signed zones are validated with the AD flag
 
+- name: "CME-405 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_405_skip | default(false)
 
 - name: "CME-405 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "resolvectl status | grep DNSSEC"
+    cmd: "resolvectl status 2>/dev/null | grep -i 'DNSSEC' | grep -ci 'yes'"
   register: cme_405_verify_0
   changed_when: false
   failed_when: false
@@ -14,8 +17,8 @@
 - name: "CME-405 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_405_verify_0.stdout is search('DNSSEC setting: yes')"
-    fail_msg: "CME-405 FAILED — expected 'DNSSEC setting: yes'"
+      - "cme_405_verify_0.stdout is search('>=1')"
+    fail_msg: "CME-405 FAILED — expected '>=1'"
     success_msg: "CME-405 PASSED — DNSSEC Validation"
   ignore_errors: true
   register: cme_405_assert_0
@@ -23,7 +26,7 @@
 
 - name: "CME-405 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "grep 'val-permissive-mode' /etc/unbound/unbound.conf"
+    cmd: "grep -E '^[^#]*val-permissive-mode' /etc/unbound/unbound.conf 2>/dev/null | grep -c 'no'"
   register: cme_405_verify_1
   changed_when: false
   failed_when: false
@@ -32,13 +35,66 @@
 - name: "CME-405 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
-      - "cme_405_verify_1.stdout is search('val-permissive-mode: no')"
-    fail_msg: "CME-405 FAILED — expected 'val-permissive-mode: no'"
+      - "cme_405_verify_1.stdout | trim == '1'"
+    fail_msg: "CME-405 FAILED — expected '1'"
     success_msg: "CME-405 PASSED — DNSSEC Validation"
   ignore_errors: true
   register: cme_405_assert_1
   when: ansible_os_family != 'Windows' and cme_405_verify_1 is not skipped
 
+- name: "CME-405 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -E '^[^#]*dnssec-validation' /etc/named.conf /etc/bind/named.conf.options 2>/dev/null | grep -ci 'auto\\|yes'"
+  register: cme_405_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-405 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_405_verify_2.stdout is search('>=1')"
+    fail_msg: "CME-405 FAILED — expected '>=1'"
+    success_msg: "CME-405 PASSED — DNSSEC Validation"
+  ignore_errors: true
+  register: cme_405_assert_2
+  when: ansible_os_family != 'Windows' and cme_405_verify_2 is not skipped
+
+- name: "CME-405 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "dig +dnssec +short SOA gov. 2>/dev/null | head -1 | grep -c '.'"
+  register: cme_405_verify_3
+  changed_when: false
+  failed_when: false
+
+- name: "CME-405 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_405_verify_3.stdout | trim == '1'"
+    fail_msg: "CME-405 FAILED — expected '1'"
+    success_msg: "CME-405 PASSED — DNSSEC Validation"
+  ignore_errors: true
+  register: cme_405_assert_3
+  when: cme_405_verify_3 is not skipped
+
+- name: "CME-405 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-DnsServerSetting -All 2>$null | Select-Object -ExpandProperty EnableDnsSec"
+  register: cme_405_verify_4
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-405 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_405_verify_4.stdout is search('True')"
+    fail_msg: "CME-405 FAILED — expected 'True'"
+    success_msg: "CME-405 PASSED — DNSSEC Validation"
+  ignore_errors: true
+  register: cme_405_assert_4
+  when: ansible_os_family == 'Windows' and cme_405_verify_4 is not skipped
+
 - name: "CME-405 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-405', 'control_name': 'DNSSEC Validation', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Network', 'confidence': 'High', 'status': ((((cme_405_assert_0 is not defined or cme_405_assert_0 is not failed) and (cme_405_assert_1 is not defined or cme_405_assert_1 is not failed)) and (cme_405_assert_0 is defined or cme_405_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_405_assert_0 is defined and cme_405_assert_0 is failed) | ternary(cme_405_assert_0.msg | default(''), '')), ((cme_405_assert_1 is defined and cme_405_assert_1 is failed) | ternary(cme_405_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-405', 'control_name': 'DNSSEC Validation', 'tactic': 'Harden', 'category': 'Cryptographic Controls', 'control_layer': 'Network', 'confidence': 'Medium', 'status': ((((cme_405_assert_0 is not defined or cme_405_assert_0 is not failed) and (cme_405_assert_1 is not defined or cme_405_assert_1 is not failed) and (cme_405_assert_2 is not defined or cme_405_assert_2 is not failed) and (cme_405_assert_3 is not defined or cme_405_assert_3 is not failed) and (cme_405_assert_4 is not defined or cme_405_assert_4 is not failed)) and (cme_405_assert_0 is defined or cme_405_assert_1 is defined or cme_405_assert_2 is defined or cme_405_assert_3 is defined or cme_405_assert_4 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_405_assert_0 is defined and cme_405_assert_0 is failed) | ternary(cme_405_assert_0.msg | default(''), '')), ((cme_405_assert_1 is defined and cme_405_assert_1 is failed) | ternary(cme_405_assert_1.msg | default(''), '')), ((cme_405_assert_2 is defined and cme_405_assert_2 is failed) | ternary(cme_405_assert_2.msg | default(''), '')), ((cme_405_assert_3 is defined and cme_405_assert_3 is failed) | ternary(cme_405_assert_3.msg | default(''), '')), ((cme_405_assert_4 is defined and cme_405_assert_4 is failed) | ternary(cme_405_assert_4.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

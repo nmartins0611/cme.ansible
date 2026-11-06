@@ -5,13 +5,5 @@ galaxy_info:
   description: "CME-916: SameSite Cookie Attribute Enforcement"
   license: Apache-2.0
   min_ansible_version: "2.15"
-  platforms:
-    - name: EL
-      versions:
-        - "8"
-        - "9"
-    - name: Windows
-      versions:
-        - "all"
 
 dependencies: []

@@ -1,16 +1,20 @@
 ---
 # CME-906: Rate Limiting / Connection Throttling
-# Verification: Verify rate limiting is configured
+# Verification: Verify rate limiting is configured in the web server or reverse proxy
 
+- name: "CME-906 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_906_skip | default(false)
 
-- name: "CME-906 | Run verification command"
+- name: "CME-906 | Run verification command (linux)"
   ansible.builtin.shell:
-    cmd: "grep -r 'limit_req_zone\\|rate-limit' /etc/nginx/ 2>/dev/null"
+    cmd: "grep -r 'limit_req_zone' /etc/nginx/ 2>/dev/null"
   register: cme_906_verify_0
   changed_when: false
   failed_when: false
+  when: ansible_os_family != 'Windows'
 
-- name: "CME-906 | Assert control is active"
+- name: "CME-906 | Assert control is active (linux)"
   ansible.builtin.assert:
     that:
       - "cme_906_verify_0.stdout is search('limit_req_zone')"
@@ -18,8 +22,44 @@
     success_msg: "CME-906 PASSED — Rate Limiting / Connection Throttling"
   ignore_errors: true
   register: cme_906_assert_0
-  when: cme_906_verify_0 is not skipped
+  when: ansible_os_family != 'Windows' and cme_906_verify_0 is not skipped
+
+- name: "CME-906 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -rE 'mod_ratelimit|mod_evasive' /etc/httpd/conf*/ /etc/apache2/ 2>/dev/null"
+  register: cme_906_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-906 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_906_verify_1.stdout is search('mod_ratelimit')"
+    fail_msg: "CME-906 FAILED — expected 'mod_ratelimit'"
+    success_msg: "CME-906 PASSED — Rate Limiting / Connection Throttling"
+  ignore_errors: true
+  register: cme_906_assert_1
+  when: ansible_os_family != 'Windows' and cme_906_verify_1 is not skipped
+
+- name: "CME-906 | Run verification command (windows)"
+  ansible.windows.win_shell:
+    cmd: "Get-WebConfigurationProperty -Filter 'system.webServer/security/dynamicIpSecurity/denyByConcurrentRequests' -PSPath 'IIS:\\Sites\\Default Web Site' -Name enabled"
+  register: cme_906_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family == 'Windows'
+
+- name: "CME-906 | Assert control is active (windows)"
+  ansible.builtin.assert:
+    that:
+      - "cme_906_verify_2.stdout is search('True')"
+    fail_msg: "CME-906 FAILED — expected 'True'"
+    success_msg: "CME-906 PASSED — Rate Limiting / Connection Throttling"
+  ignore_errors: true
+  register: cme_906_assert_2
+  when: ansible_os_family == 'Windows' and cme_906_verify_2 is not skipped
 
 - name: "CME-906 | Record result"
   ansible.builtin.set_fact:
-    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-906', 'control_name': 'Rate Limiting / Connection Throttling', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Network', 'confidence': 'Medium', 'status': ((cme_906_assert_0 is defined and cme_906_assert_0 is not failed) | ternary('passed', 'failed')), 'detail': ((cme_906_assert_0 is defined) | ternary(cme_906_assert_0.msg | default(''), 'not checked'))}] }}"
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-906', 'control_name': 'Rate Limiting / Connection Throttling', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_906_assert_0 is not defined or cme_906_assert_0 is not failed) and (cme_906_assert_1 is not defined or cme_906_assert_1 is not failed) and (cme_906_assert_2 is not defined or cme_906_assert_2 is not failed)) and (cme_906_assert_0 is defined or cme_906_assert_1 is defined or cme_906_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_906_assert_0 is defined and cme_906_assert_0 is failed) | ternary(cme_906_assert_0.msg | default(''), '')), ((cme_906_assert_1 is defined and cme_906_assert_1 is failed) | ternary(cme_906_assert_1.msg | default(''), '')), ((cme_906_assert_2 is defined and cme_906_assert_2 is failed) | ternary(cme_906_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

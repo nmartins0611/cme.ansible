@@ -1,0 +1,65 @@
+---
+# CME-120: Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)
+# Verification: Verify kernel is built with memory initialization options or booted with init_on_alloc/init_on_free parameters
+
+- name: "CME-120 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_120_skip | default(false)
+
+- name: "CME-120 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -c 'CONFIG_INIT_STACK_ALL_ZERO=y\\|CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y' /boot/config-$(uname -r)"
+  register: cme_120_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-120 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_120_verify_0.stdout | trim == '2'"
+    fail_msg: "CME-120 FAILED — expected '2'"
+    success_msg: "CME-120 PASSED — Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)"
+  ignore_errors: true
+  register: cme_120_assert_0
+  when: ansible_os_family != 'Windows' and cme_120_verify_0 is not skipped
+
+- name: "CME-120 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -E 'CONFIG_INIT_ON_FREE_DEFAULT_ON=y' /boot/config-$(uname -r)"
+  register: cme_120_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-120 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_120_verify_1.stdout is search('CONFIG_INIT_ON_FREE_DEFAULT_ON=y')"
+    fail_msg: "CME-120 FAILED — expected 'CONFIG_INIT_ON_FREE_DEFAULT_ON=y'"
+    success_msg: "CME-120 PASSED — Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)"
+  ignore_errors: true
+  register: cme_120_assert_1
+  when: ansible_os_family != 'Windows' and cme_120_verify_1 is not skipped
+
+- name: "CME-120 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "cat /proc/cmdline | grep -oE 'init_on_alloc=[01]|init_on_free=[01]'"
+  register: cme_120_verify_2
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-120 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_120_verify_2.stdout is search('init_on_alloc=1')"
+    fail_msg: "CME-120 FAILED — expected 'init_on_alloc=1'"
+    success_msg: "CME-120 PASSED — Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)"
+  ignore_errors: true
+  register: cme_120_assert_2
+  when: ansible_os_family != 'Windows' and cme_120_verify_2 is not skipped
+
+- name: "CME-120 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-120', 'control_name': 'Kernel Memory Initialization Enforcement (init_on_alloc / INIT_STACK_ALL_ZERO)', 'tactic': 'Harden', 'category': 'Kernel Hardening', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_120_assert_0 is not defined or cme_120_assert_0 is not failed) and (cme_120_assert_1 is not defined or cme_120_assert_1 is not failed) and (cme_120_assert_2 is not defined or cme_120_assert_2 is not failed)) and (cme_120_assert_0 is defined or cme_120_assert_1 is defined or cme_120_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_120_assert_0 is defined and cme_120_assert_0 is failed) | ternary(cme_120_assert_0.msg | default(''), '')), ((cme_120_assert_1 is defined and cme_120_assert_1 is failed) | ternary(cme_120_assert_1.msg | default(''), '')), ((cme_120_assert_2 is defined and cme_120_assert_2 is failed) | ternary(cme_120_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

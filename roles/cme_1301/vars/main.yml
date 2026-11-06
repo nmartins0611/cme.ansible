@@ -6,6 +6,6 @@ cme_category: "Application Input Validation"
 cme_category_id: "application-input-validation"
 cme_control_layer: "Application"
 cme_confidence: "High"
-cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Traversal payloads (../, absolute paths) are rejected before reaching filesystem operations"}, {"metric": "C", "from": "H", "to": "L", "rationale": "File read confined to allowed directory; sensitive files outside base path are unreachable"}]
-cme_cwe_relationships: ["CWE-22", "CWE-23", "CWE-36", "CWE-73"]
-cme_platforms: ["Any", "Windows Server 2019", "Windows Server 2022"]
+cme_cvss_vector_impacts: [{"metric": "AC", "from": "L", "to": "H", "rationale": "Traversal payloads (../, absolute paths) are rejected before reaching filesystem operations; attacker must find a bypass that survives full path canonicalization and prefix validation"}, {"metric": "C", "from": "H", "to": "L", "rationale": "File read confined to allowed directory; sensitive files outside base path are unreachable"}, {"metric": "I", "from": "H", "to": "L", "rationale": "File write operations confined to allowed directory; attacker cannot overwrite arbitrary system files outside the base path"}]
+cme_cwe_relationships: ["CWE-22", "CWE-23", "CWE-36", "CWE-59", "CWE-73"]
+cme_platforms: ["Any"]

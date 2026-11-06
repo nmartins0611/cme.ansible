@@ -1,0 +1,9 @@
+---
+# Tunable defaults for CME-925: Windows Defender Application Control (WDAC)
+
+# Set to true to skip this control
+cme_925_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_925_custom_remediation: false
+

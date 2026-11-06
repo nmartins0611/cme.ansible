@@ -7,3 +7,6 @@ cme_403_skip: false
 # Set to true if you have custom remediation tasks
 cme_403_custom_remediation: false
 
+# Crypto policy level
+cme_403_crypto_policy: ">=1"
+

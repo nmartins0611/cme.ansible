@@ -7,6 +7,7 @@ controls:
   - cme_1005
   - cme_101
   - cme_1010
+  - cme_1013
   - cme_102
   - cme_103
   - cme_104
@@ -25,15 +26,21 @@ controls:
   - cme_116
   - cme_117
   - cme_118
+  - cme_119
+  - cme_120
   - cme_1204
+  - cme_121
   - cme_301
   - cme_302
   - cme_303
   - cme_401
   - cme_402
+  - cme_403
+  - cme_404
   - cme_405
   - cme_406
   - cme_407
+  - cme_408
   - cme_501
   - cme_502
   - cme_503
@@ -52,6 +59,7 @@ controls:
   - cme_802
   - cme_803
   - cme_804
+  - cme_805
   - cme_806
   - cme_901
   - cme_902

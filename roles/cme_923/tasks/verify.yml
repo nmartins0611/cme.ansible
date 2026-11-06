@@ -1,0 +1,63 @@
+---
+# CME-923: Mass-Assignment Prevention Through Explicit Request Schemas
+# Verification: For every create and update endpoint, run authenticated negative tests that supply a foreign tenant, workspace, owner, role, or other server-managed field. Each request must be rejected or the supplied field must be ignored; a subsequent read must confirm that the persisted object retains its original server-managed state.
+
+- name: "CME-923 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_923_skip | default(false)
+
+- name: "CME-923 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -sS -o /dev/null -w '%{http_code}\\n' -X PATCH 'https://<app>/api/<resource>/<id>' -H 'Authorization: Bearer <low_privilege_token>' -H 'Content-Type: application/json' --data '{\"workspaceId\":\"<foreign_workspace_id>\"}'"
+  register: cme_923_verify_0
+  changed_when: false
+  failed_when: false
+
+- name: "CME-923 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_923_verify_0.stdout is search('^[(]400|403|404[)]$')"
+    fail_msg: "CME-923 FAILED — expected '^(400|403|404)$'"
+    success_msg: "CME-923 PASSED — Mass-Assignment Prevention Through Explicit Request Schemas"
+  ignore_errors: true
+  register: cme_923_assert_0
+  when: cme_923_verify_0 is not skipped
+
+- name: "CME-923 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "curl -sS 'https://<app>/api/<resource>/<id>' -H 'Authorization: Bearer <low_privilege_token>' | jq -e '.workspaceId != \"<foreign_workspace_id>\"'"
+  register: cme_923_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-923 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_923_verify_1.stdout is search('^true$')"
+    fail_msg: "CME-923 FAILED — expected '^true$'"
+    success_msg: "CME-923 PASSED — Mass-Assignment Prevention Through Explicit Request Schemas"
+  ignore_errors: true
+  register: cme_923_assert_1
+  when: ansible_os_family != 'Windows' and cme_923_verify_1 is not skipped
+
+- name: "CME-923 | Run verification command (any)"
+  ansible.builtin.shell:
+    cmd: "curl -sS -o /dev/null -w '%{http_code}\\n' -X POST 'https://<app>/api/<resource>' -H 'Authorization: Bearer <low_privilege_token>' -H 'Content-Type: application/json' --data '{\"role\":\"admin\",\"ownerId\":\"<other_user_id>\"}'"
+  register: cme_923_verify_2
+  changed_when: false
+  failed_when: false
+
+- name: "CME-923 | Assert control is active (any)"
+  ansible.builtin.assert:
+    that:
+      - "cme_923_verify_2.stdout is search('^[(]400|403[)]$')"
+    fail_msg: "CME-923 FAILED — expected '^(400|403)$'"
+    success_msg: "CME-923 PASSED — Mass-Assignment Prevention Through Explicit Request Schemas"
+  ignore_errors: true
+  register: cme_923_assert_2
+  when: cme_923_verify_2 is not skipped
+
+- name: "CME-923 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-923', 'control_name': 'Mass-Assignment Prevention Through Explicit Request Schemas', 'tactic': 'Harden', 'category': 'Application Controls', 'control_layer': 'Application', 'confidence': 'Medium', 'status': ((((cme_923_assert_0 is not defined or cme_923_assert_0 is not failed) and (cme_923_assert_1 is not defined or cme_923_assert_1 is not failed) and (cme_923_assert_2 is not defined or cme_923_assert_2 is not failed)) and (cme_923_assert_0 is defined or cme_923_assert_1 is defined or cme_923_assert_2 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_923_assert_0 is defined and cme_923_assert_0 is failed) | ternary(cme_923_assert_0.msg | default(''), '')), ((cme_923_assert_1 is defined and cme_923_assert_1 is failed) | ternary(cme_923_assert_1.msg | default(''), '')), ((cme_923_assert_2 is defined and cme_923_assert_2 is failed) | ternary(cme_923_assert_2.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

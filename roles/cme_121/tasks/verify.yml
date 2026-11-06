@@ -1,0 +1,47 @@
+---
+# CME-121: SLAB Freelist Hardening (Freelist Randomization and Integrity)
+# Verification: Verify kernel is built with slab freelist randomization and hardening
+
+- name: "CME-121 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_121_skip | default(false)
+
+- name: "CME-121 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep -c 'CONFIG_SLAB_FREELIST_RANDOM=y\\|CONFIG_SLAB_FREELIST_HARDENED=y' /boot/config-$(uname -r)"
+  register: cme_121_verify_0
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-121 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_121_verify_0.stdout | trim == '2'"
+    fail_msg: "CME-121 FAILED — expected '2'"
+    success_msg: "CME-121 PASSED — SLAB Freelist Hardening (Freelist Randomization and Integrity)"
+  ignore_errors: true
+  register: cme_121_assert_0
+  when: ansible_os_family != 'Windows' and cme_121_verify_0 is not skipped
+
+- name: "CME-121 | Run verification command (linux)"
+  ansible.builtin.shell:
+    cmd: "grep 'CONFIG_SLAB_FREELIST_HARDENED=y' /boot/config-$(uname -r)"
+  register: cme_121_verify_1
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Windows'
+
+- name: "CME-121 | Assert control is active (linux)"
+  ansible.builtin.assert:
+    that:
+      - "cme_121_verify_1.stdout is search('CONFIG_SLAB_FREELIST_HARDENED=y')"
+    fail_msg: "CME-121 FAILED — expected 'CONFIG_SLAB_FREELIST_HARDENED=y'"
+    success_msg: "CME-121 PASSED — SLAB Freelist Hardening (Freelist Randomization and Integrity)"
+  ignore_errors: true
+  register: cme_121_assert_1
+  when: ansible_os_family != 'Windows' and cme_121_verify_1 is not skipped
+
+- name: "CME-121 | Record result"
+  ansible.builtin.set_fact:
+    cme_results: "{{ (cme_results | default([])) + [{'cme_id': 'CME-121', 'control_name': 'SLAB Freelist Hardening (Freelist Randomization and Integrity)', 'tactic': 'Harden', 'category': 'Kernel Hardening', 'control_layer': 'OS/Kernel', 'confidence': 'High', 'status': ((((cme_121_assert_0 is not defined or cme_121_assert_0 is not failed) and (cme_121_assert_1 is not defined or cme_121_assert_1 is not failed)) and (cme_121_assert_0 is defined or cme_121_assert_1 is defined)) | ternary('passed', 'failed')), 'detail': ([((cme_121_assert_0 is defined and cme_121_assert_0 is failed) | ternary(cme_121_assert_0.msg | default(''), '')), ((cme_121_assert_1 is defined and cme_121_assert_1 is failed) | ternary(cme_121_assert_1.msg | default(''), ''))] | reject('equalto', '') | join(' | ') | default('all checks passed'))}] }}"

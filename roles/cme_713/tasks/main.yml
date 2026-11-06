@@ -1,0 +1,15 @@
+---
+# CME-713: Read-Only Root Filesystem Enforcement
+# This control requires manual/context-specific remediation.
+# Running verification only.
+
+- name: "CME-713 | Skip if disabled"
+  ansible.builtin.meta: end_role
+  when: cme_713_skip | default(false)
+
+- name: "CME-713 | Set manual remediation required"
+  ansible.builtin.set_fact:
+    cme_713_manual_remediation_required: true
+
+- name: "CME-713 | Run verification"
+  ansible.builtin.include_tasks: verify.yml

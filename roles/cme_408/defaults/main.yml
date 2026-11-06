@@ -1,0 +1,15 @@
+---
+# Tunable defaults for CME-408: System-wide TLS/Crypto Policy Enforcement
+
+# Set to true to skip this control
+cme_408_skip: false
+
+# Set to true if you have custom remediation tasks
+cme_408_custom_remediation: false
+
+# Crypto policy level
+cme_408_crypto_policy: "DEFAULT, FUTURE, or FIPS (not LEGACY)"
+
+# Crypto policy level
+cme_408_crypto_policy: "The configured policy matches the generated policy"
+
