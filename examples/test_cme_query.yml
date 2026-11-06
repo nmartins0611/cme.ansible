@@ -1,0 +1,13 @@
+- hosts: localhost
+  gather_facts: no
+  become: false
+  tasks:
+    - name: Query CME for CVE-2026-98432
+      cme_query:
+        cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+        cwe_ids:
+          - CWE-416
+          - CWE-119
+      register: cme_result
+    - debug:
+        var: cme_result

@@ -1,0 +1,164 @@
+---
+- name: Mitigate CVE-2026-98432 (Linux kernel IPv4 TCP use-after-free)
+  hosts: all
+  become: true
+  
+  tasks:
+    - name: PRE-MITIGATION VERIFICATION
+      block:
+        - name: Check if OS is RHEL 8, 9, or 10
+          ansible.builtin.set_fact:
+            os_is_affected_version: "{{ ansible_os_family == 'RedHat' and ansible_distribution_major_version in ['8', '9', '10'] }}"
+
+        - name: Check running kernel changelog for CVE-2026-98432
+          ansible.builtin.shell: "rpm -q --changelog kernel-$(uname -r) | grep -i CVE-2026-98432"
+          register: kernel_changelog_check
+          ignore_errors: true
+          changed_when: false
+          when: os_is_affected_version
+
+        - name: Determine if node is vulnerable
+          ansible.builtin.set_fact:
+            is_vulnerable: "{{ os_is_affected_version and (kernel_changelog_check.rc is defined and kernel_changelog_check.rc != 0) }}"
+
+        - name: Get current MPTCP state
+          ansible.builtin.command: sysctl -n net.mptcp.enabled
+          register: pre_mptcp_state
+          ignore_errors: true
+          changed_when: false
+
+        - name: Get current TCP migrate req state
+          ansible.builtin.command: sysctl -n net.ipv4.tcp_migrate_req
+          register: pre_tcp_migrate_state
+          ignore_errors: true
+          changed_when: false
+
+        - name: Check if nftables mitigation table exists
+          ansible.builtin.command: nft list table inet ciq_cve_2026_98432
+          register: pre_nft_state
+          ignore_errors: true
+          changed_when: false
+
+        - name: Generate Pre-Mitigation Report
+          ansible.builtin.copy:
+            dest: "/tmp/pre_mitigation_CVE-2026-98432_{{ inventory_hostname }}.txt"
+            content: |
+              CVE-2026-98432 Pre-Mitigation Report for {{ inventory_hostname }}
+              Date: {{ ansible_date_time.iso8601 }}
+              
+              OS: {{ ansible_distribution }} {{ ansible_distribution_version }}
+              Kernel: {{ ansible_kernel }}
+              Vulnerable to CVE-2026-98432: {{ is_vulnerable }}
+              
+              Current Controls State:
+              - net.mptcp.enabled: {{ pre_mptcp_state.stdout | default('Not found/Error') }}
+              - net.ipv4.tcp_migrate_req: {{ pre_tcp_migrate_state.stdout | default('Not found/Error') }}
+              - nftables mitigation rule active: {{ 'Yes' if pre_nft_state.rc == 0 else 'No' }}
+            mode: '0644'
+
+    - name: APPLY MITIGATIONS
+      block:
+        - name: Disable MPTCP system-wide
+          ansible.posix.sysctl:
+            name: net.mptcp.enabled
+            value: '0'
+            state: present
+            reload: true
+            sysctl_file: /etc/sysctl.d/99-cve-2026-98432.conf
+
+        - name: Ensure TCP migrate request is disabled
+          ansible.posix.sysctl:
+            name: net.ipv4.tcp_migrate_req
+            value: '0'
+            state: present
+            reload: true
+            sysctl_file: /etc/sysctl.d/99-cve-2026-98432.conf
+
+        - name: Apply interim nftables mitigation rule
+          ansible.builtin.shell: |
+            nft add table inet ciq_cve_2026_98432
+            nft add chain inet ciq_cve_2026_98432 prerouting "{ type filter hook prerouting priority -300; policy accept; }"
+            nft add rule inet ciq_cve_2026_98432 prerouting ip hdrlength gt 5 meta l4proto tcp counter drop
+          when: pre_nft_state.rc != 0
+
+        - name: Create persistent nftables rule file
+          ansible.builtin.copy:
+            dest: /etc/nftables/ciq-cve-2026-98432.nft
+            content: |
+              table inet ciq_cve_2026_98432 {
+                  chain prerouting {
+                      type filter hook prerouting priority -300; policy accept;
+                      ip hdrlength gt 5 meta l4proto tcp counter drop
+                  }
+              }
+            mode: '0644'
+
+        - name: Create systemd service to persist nftables rule on boot
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/ciq-cve-2026-98432-nft.service
+            content: |
+              [Unit]
+              Description=Load nftables mitigation for CVE-2026-98432
+              After=network.target nftables.service firewalld.service
+
+              [Service]
+              Type=oneshot
+              RemainAfterExit=yes
+              ExecStart=/usr/sbin/nft -f /etc/nftables/ciq-cve-2026-98432.nft
+              ExecStop=/usr/sbin/nft delete table inet ciq_cve_2026_98432
+
+              [Install]
+              WantedBy=multi-user.target
+            mode: '0644'
+          notify:
+            - Reload systemd
+            - Enable mitigation service
+      when: is_vulnerable
+
+    - name: POST-MITIGATION VERIFICATION
+      block:
+        - name: Get post MPTCP state
+          ansible.builtin.command: sysctl -n net.mptcp.enabled
+          register: post_mptcp_state
+          ignore_errors: true
+          changed_when: false
+
+        - name: Get post TCP migrate req state
+          ansible.builtin.command: sysctl -n net.ipv4.tcp_migrate_req
+          register: post_tcp_migrate_state
+          ignore_errors: true
+          changed_when: false
+
+        - name: Check if nftables mitigation table exists
+          ansible.builtin.command: nft list table inet ciq_cve_2026_98432
+          register: post_nft_state
+          ignore_errors: true
+          changed_when: false
+
+        - name: Generate Post-Mitigation Report
+          ansible.builtin.copy:
+            dest: "/tmp/post_mitigation_CVE-2026-98432_{{ inventory_hostname }}.txt"
+            content: |
+              CVE-2026-98432 Post-Mitigation Report for {{ inventory_hostname }}
+              Date: {{ ansible_date_time.iso8601 }}
+              
+              OS: {{ ansible_distribution }} {{ ansible_distribution_version }}
+              Kernel: {{ ansible_kernel }}
+              Vulnerable to CVE-2026-98432: {{ is_vulnerable }}
+              Mitigations Applied: {{ 'Yes' if is_vulnerable else 'N/A (Not Vulnerable)' }}
+              
+              Current Controls State:
+              - net.mptcp.enabled: {{ post_mptcp_state.stdout | default('Not found/Error') }}
+              - net.ipv4.tcp_migrate_req: {{ post_tcp_migrate_state.stdout | default('Not found/Error') }}
+              - nftables mitigation rule active: {{ 'Yes' if post_nft_state.rc == 0 else 'No' }}
+            mode: '0644'
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Enable mitigation service
+      ansible.builtin.systemd:
+        name: ciq-cve-2026-98432-nft.service
+        enabled: true
